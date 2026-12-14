@@ -20,6 +20,8 @@ const IC = {
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 H.ico = ico;
+H.logo = () => '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M14 12h36a4 4 0 0 1 0 8H14a4 4 0 0 1 0-8zM13 50h38a3 3 0 0 1 0 6H13a3 3 0 0 1 0-6z"/><path fill="currentColor" fill-rule="evenodd" d="M15 22h34v28H15zM23 50V35a9 9 0 0 1 18 0v15z"/><path fill="#FF8A3D" d="M32 33c.6 3.4 5.6 6.2 5.6 11.4a5.6 5.6 0 0 1-11.2 0c0-2.6 1.4-4.2 2.8-5.6.2 1.6.8 2.4 1.5 2.9C30.6 38.4 30.8 35.4 32 33z"/><path fill="#FFD166" d="M32 41c.3 2 2.9 3.1 2.9 5.6a2.9 2.9 0 0 1-5.8 0c0-1.5.8-2.4 1.6-3.2.1.9.4 1.3.8 1.6C31.4 44 31.5 42.3 32 41z"/></svg>';
+
 H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
 
 const who = id => { const m = H.member(id); return m ? `<span class="who" style="--c:${m.color}">${e(m.name)}</span>` : ''; };
@@ -60,7 +62,7 @@ V.today = () => {
   const lanes = ms.map(m => {
     const mine = occ.filter(o => H.hasMember(o.ev, m.id)), total = mine.reduce((a, o) => a + o.min, 0);
     return `<section class="panel" style="border-top:4px solid ${m.color}"><header><h3>${e(m.name)}</h3><span class="muted small">${mine.length ? H.dur(total) + ' booked' : 'Nothing booked'}</span></header>
-      <div class="list">${mine.map(o => `<div class="item" style="padding:7px 0"><span class="muted small num" style="width:76px;flex:none">${whenOf(o)}</span><button class="btn ghost" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="ev-edit" data-id="${o.id}" data-kind="${o.kind}" data-date="${o.date}">${e(o.ev.title)}</button></div>`).join('') || '<p class="muted small">Free day.</p>'}</div></section>`;
+      <div class="list">${mine.map(o => `<div class="item" style="padding:7px 0"><span class="muted small num" style="width:128px;flex:none">${whenRange(o)}</span><button class="btn ghost" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="ev-edit" data-id="${o.id}" data-kind="${o.kind}" data-date="${o.date}">${e(o.ev.title)}</button></div>`).join('') || '<p class="muted small">Free day.</p>'}</div></section>`;
   }).join('');
   return head(`${hello}`, `${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}${H.cfg.name ? ' · ' + e(H.cfg.name) : ''}${H.obs && H.obs(t).length ? '<br><span class="obsline">' + H.obs(t).map(o => e(o.name)).join(' · ') + '</span>' : ''}`, btn('ev-new', ico('plus') + 'Add to calendar', 'primary', `data-date="${t}"`)) +
     `<div class="grid g3">${lanes}</div>
@@ -92,6 +94,7 @@ function packColumns(items) {
   flush(); return items;
 }
 const whenOf = o => o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start));
+const whenRange = o => o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : '');
 const evBlock = (o, it) => {
   const ev = o.ev, ms = ev.members || [], c = ms.length ? H.color(ms[0]) : '#64748B', nc = H.list('comments').filter(x => x.eventId === ev.id).length;
   const top = (it.s - HOUR0 * 60) / 60 * 44, h = Math.max(20, (it.e - it.s) / 60 * 44 - 2);
@@ -128,7 +131,7 @@ V.calendar = () => {
     const adRow = all.some(o => o.ev.allDay) ? `<div class="cal-allday"><div class="adl">all day</div>${days.map(ds => `<div class="adc">${all.filter(o => o.date === ds && o.ev.allDay).map(o => `<button class="adchip" style="--c:${(o.ev.members || []).length ? H.color(o.ev.members[0]) : '#64748B'}" data-act="ev-edit" data-id="${o.ev.id}" data-date="${ds}" title="${e(o.ev.title)}">${e(o.ev.title)}</button>`).join('')}</div>`).join('')}</div>` : '';
     body = `<div class="cal"><div class="cal-body" id="calbody" style="--n:${n};--colw:${n > 1 ? '112px' : '0px'}"><div class="cal-inner"><div class="cal-top"><div class="cal-head"><div></div>${heads}</div>${adRow}</div><div class="cal-grid"><div class="gutter">${hours}</div>${cols}</div></div></div></div>`;
   }
-  return head('Calendar', '', `<div class="seg" role="group" aria-label="View">${['day','week','month'].map(m => `<button data-act="cal-mode" data-m="${m}" aria-pressed="${mode === m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>${btn('obs-settings', 'Holidays', 'ghost')}${btn('import-ics', 'Import', 'ghost')}${btn('ev-new', ico('plus') + 'Add', 'primary', `data-date="${P.anchor}"`)}`) +
+  return head('Calendar', '', `<div class="seg" role="group" aria-label="View">${['day','week','month'].map(m => `<button data-act="cal-mode" data-m="${m}" aria-pressed="${mode === m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>${btn('obs-settings', 'Holidays', 'ghost')}${btn('import-ics', 'Import calendar', '', 'title="Import events from a Google, Apple or Outlook calendar file"')}${btn('ev-new', ico('plus') + 'Add', 'primary', `data-date="${P.anchor}"`)}`) +
     `<div class="tools" style="justify-content:space-between;margin-bottom:14px">${navRange('cal', title)}${btn('cal-today', 'Today', 'sm')}</div><div style="margin-bottom:14px">${filters}</div>${ms.length ? body : noMembers()}`;
 };
 
@@ -210,7 +213,7 @@ V.money = () => {
   const label = kind === 'month' ? H.pd(mf).toLocaleDateString('en-US', { month:'long', year:'numeric' }) : `${H.fmtDate(mf, { month:'short', day:'numeric' })} – ${H.fmtDate(mt, { month:'short', day:'numeric' })}`;
   const incRows = cats.filter(c => c.type === 'in' && H.catPlanned(c, kind)).map(c => { const got = tx.filter(x => x.type === 'in' && x.cat === c.id).reduce((s, x) => s + x.amount, 0), plan = H.catPlanned(c, kind); return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${e(c.name)}</strong><span class="num"><strong>${H.money(got, 1)}</strong> <span class="muted">of ${H.money(plan, 1)} planned</span></span></div>${bar(got / plan * 100, 'var(--good)')}</div>`; }).join('');
   const planOut = cats.filter(c => c.type === 'out').reduce((s, c) => s + H.catPlanned(c, kind), 0), planIn = cats.filter(c => c.type === 'in').reduce((s, c) => s + H.catPlanned(c, kind), 0);
-  return head('Money', 'Income and costs come from calendar events and from what you log.', `${btn('import-budget', 'Import', 'ghost')}${btn('tx-new', ico('plus') + 'Income', '', 'data-type="in"')}${btn('tx-new', ico('plus') + 'Expense', 'primary', 'data-type="out"')}`) +
+  return head('Money', 'Income and costs come from calendar events and from what you log.', `${btn('import-budget', 'Import budget', '', 'title="Import a budget from an Excel or CSV file"')}${btn('tx-new', ico('plus') + 'Income', '', 'data-type="in"')}${btn('tx-new', ico('plus') + 'Expense', 'primary', 'data-type="out"')}`) +
     `<div class="tools" style="margin-bottom:18px;justify-content:space-between">${navRange('mon', label)}<div class="tools"><div class="seg" role="group" aria-label="Budget period">${Object.entries(H.PERIODS).map(([k, l]) => `<button data-act="pay-period" data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>${kind === 'week' || kind === 'biweek' ? `<label class="f" style="flex-direction:row;align-items:center;gap:8px"><span>Payday</span><input type="date" style="width:auto" data-change="pay-anchor" value="${P.payAnchor}"></label>` : ''}</div></div>
     <div class="grid g3 stats"><section class="panel stat"><div class="muted small">Money in</div><div class="v num good">${H.money(inn, 1)}</div>${expIn ? `<div class="muted small">${H.money(expIn, 1)} more expected</div>` : ''}</section>
     <section class="panel stat"><div class="muted small">Money out</div><div class="v num">${H.money(out, 1)}</div>${expOut ? `<div class="muted small">${H.money(expOut, 1)} more expected</div>` : ''}</section>
@@ -336,11 +339,11 @@ V.tv = () => {
     const occ = H.occ(t, t);
     body = `<div class="tvgrid" style="--n:${Math.max(1, Math.min(ms.length, 6))}">${ms.map(m => {
       const mine = occ.filter(o => H.hasMember(o.ev, m.id)), tasks = H.list('tasks').filter(x => !x.done && x.memberId === m.id && x.due && x.due <= t);
-      return `<section class="tvcol" style="--c:${m.color}"><h2>${e(m.name)}</h2>${mine.map(o => `<div class="tvev ${!o.ev.allDay && H.mins(o.ev.start) + o.min < nowMin ? 'past' : ''}"><span>${whenOf(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Nothing scheduled</p>'}${tasks.length ? `<h3>To do</h3>${tasks.map(x => `<div class="tvev"><span>${x.due < t ? 'Late' : 'Today'}</span>${e(x.title)}</div>`).join('')}` : ''}</section>`;
+      return `<section class="tvcol" style="--c:${m.color}"><h2>${e(m.name)}</h2>${mine.map(o => `<div class="tvev ${!o.ev.allDay && H.mins(o.ev.start) + o.min < nowMin ? 'past' : ''}"><span>${whenRange(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Nothing scheduled</p>'}${tasks.length ? `<h3>To do</h3>${tasks.map(x => `<div class="tvev"><span>${x.due < t ? 'Late' : 'Today'}</span>${e(x.title)}</div>`).join('')}` : ''}</section>`;
     }).join('')}</div>`;
   } else {
     const days = Array.from({ length:7 }, (_, i) => H.addDaysS(t, i)), occ = H.occ(days[0], days[6]);
-    body = `<div class="tvgrid" style="--n:7">${days.map(d => `<section class="tvcol day"><h2>${d === t ? 'Today' : H.fmtDate(d, { weekday:'short' })} <small>${H.pd(d).getDate()}</small></h2>${occ.filter(o => o.date === d).map(o => `<div class="tvev" style="--c:${H.color((o.ev.members || [])[0])}"><span>${whenOf(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Free</p>'}${(H.list('meals').find(m => m.date === d) || {}).text ? `<h3>Dinner</h3><div class="tvev">${e(H.list('meals').find(m => m.date === d).text)}</div>` : ''}</section>`).join('')}</div>`;
+    body = `<div class="tvgrid" style="--n:7">${days.map(d => `<section class="tvcol day"><h2>${d === t ? 'Today' : H.fmtDate(d, { weekday:'short' })} <small>${H.pd(d).getDate()}</small></h2>${occ.filter(o => o.date === d).map(o => `<div class="tvev" style="--c:${H.color((o.ev.members || [])[0])}"><span>${whenRange(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Free</p>'}${(H.list('meals').find(m => m.date === d) || {}).text ? `<h3>Dinner</h3><div class="tvev">${e(H.list('meals').find(m => m.date === d).text)}</div>` : ''}</section>`).join('')}</div>`;
   }
   return `<div class="tvboard"><header class="tvh"><div><div class="tvclock">${clock}</div><div class="tvdate">${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}</div>${H.obs && H.obs(t).length ? `<div class="tvobs">${H.obs(t).slice(0, 2).map(o => e(o.name)).join(' · ')}</div>` : ''}</div><div class="tools">${btn('tv-mode', week ? 'Show today' : 'Show the week', 'primary')}${btn('tv-theme', 'Theme: ' + ({ dark:'Dark', light:'Light', auto:'Auto' }[P.theme] || 'Dark'), 'ghost')}${btn('tv-idle', 'Dim after: ' + (+P.tvIdle ? P.tvIdle + ' min' : 'Off'), 'ghost')}${window.HearthNative && HearthNative.openScreensaverSettings ? btn('tv-saver', 'TV screen saver', 'ghost') : ''}${btn('signout', 'Sign out', 'ghost')}</div></header>${body}<footer class="tvf">${!week && dinner && dinner.text ? `Dinner tonight: <strong>${e(dinner.text)}</strong>` : ''}</footer></div>`;
 };

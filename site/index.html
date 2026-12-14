@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hearth: the family calendar and household manager you host yourself</title>
+<meta name="description" content="Everyone's schedule, hours, chores, groceries and money in one place, color-coded by person. Self-hosted, encrypted, with Android phone and TV apps.">
+<meta name="theme-color" content="#EEF5F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1514" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hearth: run the household from one place">
+<meta property="og:description" content="A self-hosted family calendar, hours, tasks, budget and groceries, with Android phone and TV apps.">
+<meta property="og:image" content="https://joelvwebb.github.io/hearth/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="#top" aria-label="Hearth home">
+    <img src="icon.svg" width="36" height="36" alt="">
+    <span>Hearth</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#download">Download</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a class="btn outlined" href="https://github.com/joelvwebb/hearth">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="hero-copy">
+    <h1>Run the household from one place</h1>
+    <p class="lead">Schedules, hours, chores, groceries and money, color-coded by person. Hearth runs on a machine you own, so your family's data stays yours.</p>
+    <div class="actions">
+      <a class="btn filled" href="#download">Download the apps</a>
+      <a class="btn outlined" href="#install">Set up the server</a>
+    </div>
+    <ul class="facts">
+      <li>Free and open source (MIT)</li>
+      <li>Encrypted on disk</li>
+      <li>Android phone and TV apps</li>
+    </ul>
+  </div>
+  <div class="hero-art">
+    <img class="shot desk" src="img/calendar.webp" width="1400" height="875" alt="Hearth's week calendar with a color for each family member">
+    <img class="shot phone" src="img/phone-today.webp" width="520" height="1125" alt="Today on a phone, one card per person">
+  </div>
+</section>
+
+<section id="features" class="block">
+  <h2>Everything the house runs on</h2>
+  <p class="sub">One app instead of a calendar, a spreadsheet, a notes app and a group chat.</p>
+
+  <article class="row">
+    <div class="txt">
+      <h3>Everyone's week, at a glance</h3>
+      <p>Give each person a color and see the whole family on one calendar. Repeating and all-day events, comments on any event, and one-tap import of <code>.ics</code> files from Google, Apple or Outlook.</p>
+      <p>On a phone the week scrolls sideways with the time column pinned, so it stays readable.</p>
+    </div>
+    <img src="img/calendar.webp" width="1400" height="875" loading="lazy" alt="Week calendar">
+  </article>
+
+  <article class="row flip">
+    <div class="txt">
+      <h3>Time needs against time available</h3>
+      <p>Track hours on jobs and activities, with rates, across several jobs per person. Say that homework or side work needs a few hours a week, and Hearth shows whether the schedule actually leaves room for it.</p>
+    </div>
+    <img src="img/hours.webp" width="1400" height="875" loading="lazy" alt="Hours and time needs">
+  </article>
+
+  <article class="row">
+    <div class="txt">
+      <h3>A budget that follows the calendar</h3>
+      <p>Categories with planned amounts, weekly, every-two-weeks, twice-a-month or monthly periods, and paychecks and bills that post themselves on the day. Pay and costs on calendar events turn into records with one tap.</p>
+      <p>Already have a budget spreadsheet? Import the Excel or CSV file.</p>
+    </div>
+    <img src="img/money-dark.webp" width="1400" height="875" loading="lazy" alt="Money in dark mode">
+  </article>
+
+  <article class="row flip">
+    <div class="txt">
+      <h3>Goals worth saving for</h3>
+      <p>Financial goals, big purchases and family goals with steps. See the monthly amount needed to finish by a date and a projected finish. A monthly saving can become an automatic bill that moves the goal forward.</p>
+    </div>
+    <img src="img/goals-dark.webp" width="1400" height="875" loading="lazy" alt="Goals in dark mode">
+  </article>
+
+  <article class="row">
+    <div class="txt">
+      <h3>A family board for the living room TV</h3>
+      <p>The Android TV app shows each person's day, their tasks and tonight's dinner, in big type you can read from the sofa. It starts in dark mode, dims itself, and can run as the TV's screen saver.</p>
+    </div>
+    <img src="img/tv.webp" width="1280" height="720" loading="lazy" alt="The Android TV family board">
+  </article>
+
+  <div class="more">
+    <h3>And the rest</h3>
+    <ul class="chips">
+      <li>Tasks, household jobs and projects</li>
+      <li>Groceries and a dinner plan</li>
+      <li>Family chat</li>
+      <li>Suggestions and comments</li>
+      <li>A report for every section</li>
+      <li>Admin, Adult, Kid and Display roles</li>
+      <li>Six-digit household code to join</li>
+      <li>Light and dark themes</li>
+      <li>Five Android home-screen widgets</li>
+      <li>US holidays and the 1662 church year</li>
+      <li>Works offline, syncs when back</li>
+    </ul>
+  </div>
+
+  <div class="phones">
+    <img src="img/phone-calendar.webp" width="520" height="1125" loading="lazy" alt="Week calendar on a phone">
+    <img src="img/phone-today.webp" width="520" height="1125" loading="lazy" alt="Today on a phone">
+    <img src="img/phone-groceries.webp" width="520" height="1125" loading="lazy" alt="Groceries on a phone in dark mode">
+  </div>
+</section>
+
+<section id="download" class="block tonal">
+  <h2>Download</h2>
+  <p class="sub">The apps connect to your own Hearth server. Install the server first (below), then the apps.</p>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Phone app</h3>
+      <p>Android 8.0 or newer. Includes five home-screen widgets, including one that shows every family member's day.</p>
+      <a class="btn filled" href="https://github.com/joelvwebb/hearth/releases/latest/download/Hearth-phone.apk">Hearth-phone.apk</a>
+    </div>
+    <div class="card">
+      <h3>TV app</h3>
+      <p>Android TV. A read-only family board with dark mode, dimming and an optional screen saver.</p>
+      <a class="btn filled" href="https://github.com/joelvwebb/hearth/releases/latest/download/Hearth-tv.apk">Hearth-tv.apk</a>
+    </div>
+    <div class="card">
+      <h3>Server</h3>
+      <p>A single Docker image, or plain Node 18+. Multi-architecture, so it runs on a Raspberry Pi too.</p>
+      <div class="code"><pre>docker pull ghcr.io/joelvwebb/hearth:latest</pre><button type="button" class="copy">Copy</button></div>
+    </div>
+  </div>
+
+  <ul class="notes">
+    <li>The apps are not on Google Play. Open the downloaded file and allow the install when Android asks (this is called sideloading).</li>
+    <li>Each release lists SHA-256 checksums in <code>SHA256SUMS.txt</code>. <a href="https://github.com/joelvwebb/hearth/releases/latest">See all files and release notes</a>.</li>
+    <li>There is no iPhone app. In Safari, open your Hearth address and choose Share, then Add to Home Screen.</li>
+  </ul>
+</section>
+
+<section id="install" class="block">
+  <h2>Set it up</h2>
+  <p class="sub">You need a machine that stays on, and HTTPS in front of it. Passwords travel to the server, and the Android apps refuse plain <code>http</code>.</p>
+
+  <div class="tabs">
+    <input type="radio" name="t" id="t1" checked><label for="t1">Docker Compose</label>
+    <input type="radio" name="t" id="t2"><label for="t2">CasaOS</label>
+    <input type="radio" name="t" id="t3"><label for="t3">Node and Caddy</label>
+    <input type="radio" name="t" id="t4"><label for="t4">Cloudflare Tunnel</label>
+
+    <div class="panes">
+      <div class="pane" id="p1">
+        <ol>
+          <li>Get the code and start it.
+            <div class="code"><pre>git clone https://github.com/joelvwebb/hearth.git
+cd hearth
+docker compose up -d --build</pre><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>Hearth listens on port <b>8787</b>. Put HTTPS in front of it (use the Cloudflare Tunnel or Caddy tab).</li>
+          <li><b>Back up the key.</b> It is created on first start at <code>/DATA/AppData/hearth/config/secret</code>. Keep a copy somewhere other than the data folder. Without it nobody can read your data.</li>
+        </ol>
+      </div>
+
+      <div class="pane" id="p2">
+        <ol>
+          <li>Copy the <code>hearth</code> folder to the CasaOS machine, for example <code>/DATA/hearth-src</code>.</li>
+          <li>Run it there.
+            <div class="code"><pre>cd /DATA/hearth-src
+docker compose up -d --build</pre><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>It shows up as a running container. Data lives in <code>/DATA/AppData/hearth</code>; back up both folders in it.</li>
+          <li>Prefer an app tile? Build once with <code>docker build -t hearth:latest .</code>, then <b>+, Install a customized app, Import</b> and paste <code>casaos/docker-compose.yml</code>.</li>
+        </ol>
+      </div>
+
+      <div class="pane" id="p3">
+        <ol>
+          <li>Install Node 18 or newer and <a href="https://caddyserver.com">Caddy</a>. Copy the project to <code>/opt/hearth</code> and create a <code>hearth</code> user.</li>
+          <li>Make a secret and lock the file.
+            <div class="code"><pre>sudo cp deploy/hearth.env.example /etc/hearth.env
+# put the output of: openssl rand -base64 48  in HEARTH_SECRET
+sudo chmod 600 /etc/hearth.env</pre><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>Start the service.
+            <div class="code"><pre>sudo cp deploy/hearth.service /etc/systemd/system/
+sudo systemctl enable --now hearth</pre><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>Point DNS at the machine, forward ports 80 and 443, put your domain in <code>deploy/Caddyfile</code>, copy it to <code>/etc/caddy/Caddyfile</code> and reload Caddy. Caddy gets and renews the certificate itself.</li>
+        </ol>
+      </div>
+
+      <div class="pane" id="p4">
+        <ol>
+          <li>In Cloudflare Zero Trust, open your tunnel, then <b>Public hostname, Add</b>.</li>
+          <li>Pick a subdomain and domain, set the service type to <b>HTTP</b> and the URL to <code>&lt;server-ip&gt;:8787</code>.</li>
+          <li>Keep <code>TRUST_PROXY=1</code> (the compose file sets it). Use the HTTPS address everywhere, including at home.</li>
+          <li>A <b>502 Bad Gateway</b> usually means the service type was set to HTTPS. Hearth speaks plain HTTP on its port; Cloudflare adds the HTTPS.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="after">First run</h3>
+  <ol class="steps">
+    <li><b>Create an account.</b> The first account becomes the admin.</li>
+    <li><b>Add your family</b> and pick a color for each person.</li>
+    <li><b>Household, Create a household code.</b> It is six digits.</li>
+    <li><b>Join on other devices</b> with Create an account and the code. New accounts start as Kid until a parent changes the role.</li>
+    <li><b>Install the apps</b> and enter your server address the first time they open.</li>
+    <li><b>Optional:</b> import a budget under Money, or calendars under Calendar.</li>
+  </ol>
+
+  <div class="roles">
+    <div><b>Admin</b><span>Everything, including accounts and roles</span></div>
+    <div><b>Adult</b><span>Everything except managing people</span></div>
+    <div><b>Kid</b><span>Calendar, hours, tasks, groceries, chat. No money.</span></div>
+    <div><b>Display</b><span>Read-only. Made for the TV.</span></div>
+  </div>
+</section>
+
+<section class="block tonal" id="security">
+  <h2>Private by design</h2>
+  <div class="two">
+    <ul class="tick">
+      <li>Passwords are salted scrypt hashes, at least 10 characters, with rate limits on sign-in.</li>
+      <li>Everything on disk is encrypted with AES-256-GCM.</li>
+      <li>Roles are enforced on the server. Kids never receive money data at all.</li>
+      <li>No analytics and no outside requests. The fonts and data are bundled.</li>
+    </ul>
+    <p class="honest"><b>Honest limit:</b> Hearth is not end-to-end encrypted. The server can read household data while it runs, so host it on a machine you trust. <a href="https://github.com/joelvwebb/hearth/blob/main/SECURITY.md">Read the security notes</a>.</p>
+  </div>
+</section>
+
+<section id="faq" class="block">
+  <h2>Questions</h2>
+  <div class="faq">
+    <details><summary>Do I need to be technical?</summary><p>You need to be comfortable pasting a few commands into a terminal and have a machine that stays on. The install guides cover Docker, CasaOS and a plain Linux box.</p></details>
+    <details><summary>What do I need to host it?</summary><p>Anything that runs Docker or Node 18 or newer: a Raspberry Pi, a mini PC, a NAS, a home server or a small VPS. A family's data is a few megabytes.</p></details>
+    <details><summary>Why does it say "Use https."?</summary><p>You opened Hearth over plain http while it is set to trust a proxy. Use your HTTPS address, including at home. For a quick test on your own network, set <code>TRUST_PROXY=0</code>, then set it back.</p></details>
+    <details><summary>Can kids see the budget?</summary><p>No. Kid and Display accounts never receive money, categories, jobs, automatic bills or money goals from the server. They are not just hidden in the interface.</p></details>
+    <details><summary>What should I back up?</summary><p>Two things, stored apart: the data folder and the secret key. Without the key the data cannot be recovered. Anyone can also download a backup file from More, Your data.</p></details>
+    <details><summary>Does it work offline?</summary><p>Each device keeps its own copy, so you can view and edit offline. Changes merge by newest edit when the device reconnects.</p></details>
+    <details><summary>I forgot a password.</summary><p>There is no reset by email yet. An admin can add a new account under Household, Accounts. Keep at least two admins.</p></details>
+    <details><summary>Can it sync live with Google Calendar?</summary><p>No. Hearth imports <code>.ics</code> files but does not keep a live link to other calendars.</p></details>
+    <details><summary>How do I update it?</summary><p>Back up, then <code>git pull &amp;&amp; docker compose up -d --build</code>. Update the Android apps by installing the newer file over the old one.</p></details>
+  </div>
+  <p class="more-faq">More answers in the <a href="https://github.com/joelvwebb/hearth/blob/main/docs/faq.md">full FAQ</a> and the <a href="https://github.com/joelvwebb/hearth/blob/main/docs/install.md">install guide</a>.</p>
+</section>
+
+<section class="cta">
+  <img src="icon.svg" width="72" height="72" alt="">
+  <h2>Free, open source, and yours</h2>
+  <p>Read the code, report a bug, or help build it.</p>
+  <div class="actions">
+    <a class="btn filled" href="https://github.com/joelvwebb/hearth">Star on GitHub</a>
+    <a class="btn outlined" href="https://github.com/joelvwebb/hearth/issues">Report an issue</a>
+    <a class="btn outlined" href="https://github.com/joelvwebb/hearth/blob/main/CONTRIBUTING.md">Contribute</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span>Hearth, MIT license</span>
+  <nav aria-label="Project">
+    <a href="https://github.com/joelvwebb/hearth">Source</a>
+    <a href="https://github.com/joelvwebb/hearth/releases">Releases</a>
+    <a href="https://github.com/joelvwebb/hearth/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/joelvwebb/hearth/blob/main/SECURITY.md">Security</a>
+    <a href="https://github.com/joelvwebb/hearth/tree/main/docs">Docs</a>
+  </nav>
+</footer>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = b.parentNode.querySelector('pre').innerText;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () {
+      b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+    }, function () { b.textContent = 'Press Ctrl+C'; });
+  });
+});
+</script>
+</body>
+</html>

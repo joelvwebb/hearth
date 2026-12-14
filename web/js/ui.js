@@ -28,7 +28,7 @@ function draw() {
   const side = H.NAV.filter(([k]) => k !== 'money' || money).map(([k, l]) => `<a data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'chat' ? badge(unread) : ''}</a>`).join('');
   const moreSet = ['groceries', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['tasks'] : []), cur = moreSet.includes(view) ? 'more' : view;
   const tabs = [['today','Today'],['calendar','Calendar'],['hours','Hours'],money ? ['money','Money'] : ['tasks','Tasks'],['more','More']].map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
-  app.innerHTML = `<nav class="side" aria-label="Main"><div class="brand">${ico('today')}<div>Hearth<small>${e(H.cfg.name || 'Your household')}</small></div></div><div class="nav">${side}</div><div class="grow"></div>
+  app.innerHTML = `<nav class="side" aria-label="Main"><div class="brand">${H.logo()}<div>Hearth<small>${e(H.cfg.name || 'Your household')}</small></div></div><div class="nav">${side}</div><div class="grow"></div>
     <div class="syncdot" id="syncdot"></div><a class="btn ghost" data-act="theme-cycle" style="justify-content:flex-start" role="button" tabindex="0">${ico('hours')}Theme: ${P.theme}</a></nav>
     <main id="main">${H.V[view]()}</main><nav class="tabbar" aria-label="Main">${tabs}</nav>`;
   lastView = view; H.syncStatus();
@@ -59,7 +59,7 @@ function widgetSnapshot() {
   const money = H.canSeeMoney() ? (() => { const [f, to] = H.monthRange(t), tx = H.list('transactions').filter(x => x.date >= f && x.date <= to), i = tx.filter(x => x.type === 'in').reduce((a, x) => a + x.amount, 0), o = tx.filter(x => x.type === 'out').reduce((a, x) => a + x.amount, 0); return { left: H.money(i - o, 1), in: H.money(i, 1), out: H.money(o, 1) }; })() : null;
   const dinner = H.list('meals').find(m => m.date === t);
   return { day: t, money, dinner: dinner ? dinner.text : '',
-    events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
+    events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
     tasks: H.list('tasks').filter(x => !x.done && x.due && x.due <= t).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 8).map(x => ({ title: x.title, late: x.due < t, c: H.color(x.memberId) })),
     groceries: H.list('groceries').filter(x => !x.done).slice(0, 10).map(x => ({ name: x.name, qty: x.qty })) };
 }
@@ -397,7 +397,7 @@ function onboarding() {
   const needUrl = location.protocol === 'file:' || location.protocol === 'capacitor:';
   const url = `<details ${needUrl ? 'open' : ''} style="margin-top:10px"><summary class="muted small" style="cursor:pointer">Server address</summary><input type="text" id="ob-url" value="${e(H.cfg.url || '')}" placeholder="https://family.example.com" autocapitalize="off" autocomplete="off" style="margin-top:8px" aria-label="Server address"></details>`;
   const msg = ob.msg ? `<p class="bad" role="alert">${e(ob.msg)}</p>` : '';
-  const logo = `<div class="brand" style="padding:0 0 28px">${ico('today')}<div>Hearth</div></div>`;
+  const logo = `<div class="brand" style="padding:0 0 28px">${H.logo()}<div>Hearth</div></div>`;
   const back = to => `<p style="margin-top:18px">${btn('ob-step', 'Back', 'ghost', `data-s="${to}"`)}</p>`;
   const pw = (name, auto) => field('Password', `<input type="password" name="${name}" autocomplete="${auto}" ${auto === 'new-password' ? 'minlength="10"' : ''} required>`);
   if (ob.step === 'signin') return `<div class="welcome">${logo}<h1>Sign in</h1><form data-form="ob-signin" class="stack" style="margin-top:20px">${field('Email', `<input type="text" inputmode="email" name="email" value="${e(ob.email)}" autocomplete="username" autocapitalize="off" required>`)}${pw('password', 'current-password')}${msg}<div><button class="btn primary" type="submit">Sign in</button></div></form>${url}${back('start')}</div>`;

@@ -7,6 +7,9 @@ services:
     image: hearth:latest
     container_name: hearth
     restart: unless-stopped
+    labels:                      # shows the logo and name on a CasaOS dashboard
+      icon: https://raw.githubusercontent.com/joelvwebb/hearth/main/web/icon-512.png
+      name: Hearth
     ports:
       - "8787:8787"
     environment:

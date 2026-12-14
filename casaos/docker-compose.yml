@@ -4,6 +4,9 @@ services:
     image: hearth:latest            # build it first, see casaos/README.md
     container_name: hearth
     restart: unless-stopped
+    labels:
+      icon: https://raw.githubusercontent.com/joelvwebb/hearth/main/web/icon-512.png
+      name: Hearth
     ports:
       - target: 8787
         published: "8787"
@@ -36,6 +39,7 @@ services:
         - container: /config
           description: { en_us: "Encryption key (back this up)" }
 x-casaos:
+  icon: https://raw.githubusercontent.com/joelvwebb/hearth/main/web/icon-512.png
   architectures: [amd64, arm64, arm]
   main: hearth
   category: Productivity

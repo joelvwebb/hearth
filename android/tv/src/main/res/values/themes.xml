@@ -1,7 +1,7 @@
 <resources>
     <style name="Theme.Hearth" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#121315</item>
-        <item name="android:statusBarColor">#121315</item>
-        <item name="android:navigationBarColor">#121315</item>
+        <item name="android:windowBackground">#0E1514</item>
+        <item name="android:statusBarColor">#0E1514</item>
+        <item name="android:navigationBarColor">#0E1514</item>
     </style>
 </resources>
