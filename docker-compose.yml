@@ -1,0 +1,30 @@
+# Run from this folder:  docker compose up -d --build
+# Data lives in /DATA/AppData/hearth (the CasaOS app-data folder).
+name: hearth
+services:
+  hearth:
+    build: .
+    image: hearth:latest
+    container_name: hearth
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      HEARTH_SECRET: auto        # makes a key in /config on first start; or paste your own (24+ characters)
+      TRUST_PROXY: "1"           # the Cloudflare Tunnel provides HTTPS
+      HEARTH_OPEN_SIGNUP: "0"    # new accounts need the 6-digit household code
+    volumes:
+      - /DATA/AppData/hearth/data:/data
+      - /DATA/AppData/hearth/config:/config
+
+  # Optional: run the tunnel here too. Put the token from Cloudflare in a .env file next to this one:
+  #   TUNNEL_TOKEN=eyJ...
+  # and set the tunnel's public hostname service to  http://hearth:8787
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   container_name: hearth-tunnel
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+  #   depends_on: [hearth]

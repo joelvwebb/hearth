@@ -1,0 +1,29 @@
+# Secrets and data. Never commit these.
+*.enc
+data.dev
+.env
+*.jks
+*.keystore
+secret
+config/secret
+
+# Built apps are published as GitHub Releases, not committed.
+*.apk
+*.aab
+
+# Android / Gradle
+android/local.properties
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/app/src/main/assets/web/
+
+# Node
+node_modules/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

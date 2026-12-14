@@ -1,0 +1,13 @@
+{
+  "name": "hearth",
+  "version": "1.0.0",
+  "description": "A self-hosted family calendar and household manager.",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/server.js",
+    "check": "node --check server/server.js && for f in web/js/*.js; do node --check \"$f\" || exit 1; done",
+    "test": "npm run check && node --test"
+  }
+}

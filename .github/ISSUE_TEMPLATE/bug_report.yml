@@ -1,0 +1,45 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. **Do not paste real family data, passwords, household codes or your `HEARTH_SECRET`.** Blur screenshots.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options: [Web in a browser, Android phone app, Android TV app, Android widget, Server or install, Not sure]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to Money\n2. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Hearth version
+      description: From the release you installed, or the git commit.
+  - type: input
+    id: env
+    attributes:
+      label: Browser or device
+      placeholder: "Firefox 130 on Linux, or Pixel 7 on Android 15"
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is the server installed?
+      options: [Docker Compose, CasaOS, Node and Caddy, Cloudflare Tunnel, Other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log or console errors
+      description: "`docker compose logs hearth`, or the browser console. Remove anything private."
+      render: text

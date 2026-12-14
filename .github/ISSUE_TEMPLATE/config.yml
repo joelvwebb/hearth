@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/joelvwebb/hearth/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: Question or help setting up
+    url: https://github.com/joelvwebb/hearth/discussions
+    about: Ask in Discussions. Check the FAQ and install guide first.

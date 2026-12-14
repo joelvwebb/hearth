@@ -1,0 +1,78 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-and-server:
+    name: Web and server
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { node: [18, 20, 22] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm test
+      - name: Server starts and answers
+        run: |
+          DATA=$RUNNER_TEMP/ci.enc PORT=8799 node server/server.js &
+          pid=$!
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8799/api/status && break; sleep 0.5; done
+          curl -fs http://127.0.0.1:8799/api/status | grep -q '"users":0'
+          curl -fs http://127.0.0.1:8799/ | grep -qi "hearth"
+          kill $pid
+
+  production-guard:
+    name: Refuses to run in production without a secret
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          if NODE_ENV=production HEARTH_SECRET=short node server/server.js; then
+            echo "server should have refused to start"; exit 1
+          fi
+
+  docker:
+    name: Docker image builds and is healthy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hearth:ci .
+      - name: Run and wait for health
+        run: |
+          docker run -d --name hearth -e TRUST_PROXY=1 hearth:ci
+          for i in $(seq 1 30); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' hearth)
+            [ "$s" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs hearth; exit 1
+
+  android:
+    name: Android build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APKs
+        working-directory: android
+        run: |
+          ./sync-web.sh
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apks
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/tv/build/outputs/apk/debug/*.apk
+          retention-days: 7

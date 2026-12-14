@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation in your household, not just the feature.
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Hearth to do?
+  - type: textarea
+    id: alt
+    attributes:
+      label: What do you do today instead?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Calendar, Hours, Tasks, Money, Goals, Groceries, Chat and suggestions, Reports, Android phone, Android TV and widgets, Server and install, Other]

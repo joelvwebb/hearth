@@ -1,0 +1,98 @@
+# Android phone app, widgets and TV
+
+The Android apps are a thin Kotlin shell around the same web app, packaged with the interface inside. They connect to **your** Hearth server.
+
+## Install the phone app
+
+1. Download `Hearth-phone.apk` from the [latest release](https://github.com/joelvwebb/hearth/releases/latest) on the phone. Check the SHA-256 in `SHA256SUMS.txt` if you like.
+2. Open the file. Android asks to allow installs from that app (your browser or file manager). Allow it for this install.
+3. Open **Hearth**. On first run, enter your **server address** (for example `https://family.example.com`), then sign in or create an account.
+
+Android 8.0 or newer. The server address must be `https`; Android blocks plain `http`.
+
+To update, install the newer APK over the old one. Release builds are signed with the same key, so your data and sign-in stay.
+
+## Widgets
+
+Press and hold the home screen, choose **Widgets → Hearth**, and add any of these:
+
+| Widget | Shows |
+|---|---|
+| **Family today** | Today's events for **every** family member, with a colored dot for each person on an event and their names. All-day items come first. |
+| **Due now** | Tasks that are overdue or due today. |
+| **Groceries** | The open grocery list. |
+| **Money left** | Money left this month. Adults and admins only. |
+| **Next up** | The next event and tonight's dinner. |
+
+Widgets draw from the last snapshot the app saved, so open the app once a day. A snapshot from an earlier day shows "Open Hearth to refresh today's view."
+
+## Android TV
+
+1. Create a **Display** account in Household → Accounts. Display accounts are read-only.
+2. Install `Hearth-tv.apk` on the TV. Turn on developer options and network debugging on the TV, then from a computer on the same network:
+
+   ```bash
+   adb connect <tv-ip>:5555
+   adb install Hearth-tv.apk
+   ```
+
+   Or copy the file to a USB stick and open it with a file manager app on the TV.
+3. Open **Hearth** on the TV, enter your server address and sign in with the Display account.
+
+The board shows each person's day, tasks and tonight's dinner. Buttons on it: **Show the week / today**, **Theme** (Dark, Light, Auto), **Dim after**, **TV screen saver** and **Sign out**. The TV app starts in dark mode.
+
+### Screen saver
+
+Two options:
+
+- **System screen saver.** On the TV: **Settings → Device Preferences → Screen saver**, choose **Hearth family board**, and set **When to start**. It shows a dimmed board that drifts slowly to protect the screen. Any remote button ends it. The **TV screen saver** button on the board opens that screen.
+- **Dim after.** The board keeps the TV awake while it is open, so the system screen saver will not start by itself. Use **Dim after** (Off, 5, 15, 30, 60 minutes) to dim in the app after that long without remote input.
+
+If the TV hides the picker, set it from a computer:
+
+```bash
+adb shell settings put secure screensaver_components org.hearth.family.tv/org.hearth.family.HearthDream
+```
+
+## Build from source
+
+Requirements: JDK 17 and the Android SDK (platform 34).
+
+```bash
+cd android
+./sync-web.sh          # copies ../web into the app's assets
+./gradlew assembleDebug
+```
+
+Outputs:
+
+- `app/build/outputs/apk/debug/app-debug.apk` (phone)
+- `tv/build/outputs/apk/debug/tv-debug.apk` (TV)
+
+Run `./sync-web.sh` again whenever you change anything in `web/`, because the apps bundle a copy.
+
+### Signing release builds
+
+An update only installs over an older version if both were signed with the same key. Make one key and keep it safe:
+
+```bash
+keytool -genkeypair -v -keystore hearth-release.jks -alias hearth \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then build with:
+
+```bash
+export HEARTH_KEYSTORE=$PWD/hearth-release.jks
+export HEARTH_KEYSTORE_PASSWORD=...  HEARTH_KEY_ALIAS=hearth  HEARTH_KEY_PASSWORD=...
+./gradlew assembleRelease -PversionName=1.0.0 -PversionCode=1
+```
+
+**Never commit the keystore or its passwords.** Losing the key means users must uninstall and reinstall to get updates.
+
+For automatic release builds on GitHub, see [CONTRIBUTING.md](../CONTRIBUTING.md#releases).
+
+## Notes
+
+- The apps are a web view, so a change to the web app needs a rebuilt app to reach them.
+- Both apps pin the server address you enter. Change it under Household → Server address.

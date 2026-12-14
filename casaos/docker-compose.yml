@@ -1,0 +1,50 @@
+name: hearth
+services:
+  hearth:
+    image: hearth:latest            # build it first, see casaos/README.md
+    container_name: hearth
+    restart: unless-stopped
+    ports:
+      - target: 8787
+        published: "8787"
+        protocol: tcp
+    environment:
+      HEARTH_SECRET: auto           # "auto" makes a key in /config; or paste your own (24+ characters)
+      TRUST_PROXY: "1"              # the Cloudflare Tunnel is the HTTPS front door
+      HEARTH_OPEN_SIGNUP: "0"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/hearth/data
+        target: /data
+      - type: bind
+        source: /DATA/AppData/hearth/config
+        target: /config
+    x-casaos:
+      envs:
+        - container: HEARTH_SECRET
+          description: { en_us: "Encryption key. Leave as auto, or paste your own 24+ character secret." }
+        - container: TRUST_PROXY
+          description: { en_us: "1 when reached through the Cloudflare Tunnel (HTTPS). Use 0 only for direct http testing." }
+        - container: HEARTH_OPEN_SIGNUP
+          description: { en_us: "0 = new accounts need the 6-digit household code." }
+      ports:
+        - container: "8787"
+          description: { en_us: "Web port" }
+      volumes:
+        - container: /data
+          description: { en_us: "Encrypted household data" }
+        - container: /config
+          description: { en_us: "Encryption key (back this up)" }
+x-casaos:
+  architectures: [amd64, arm64, arm]
+  main: hearth
+  category: Productivity
+  port_map: "8787"
+  scheme: http
+  index: /
+  title: { en_us: Hearth }
+  tagline: { en_us: Family calendar, budget and household manager }
+  description:
+    en_us: Shared family calendar with colors per person, hours and time needs, budget, groceries, tasks, goals, chat and role-based logins.
+  author: You
+  developer: You

@@ -1,0 +1,7 @@
+# Caddy gets and renews the HTTPS certificate for you automatically.
+family.example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:8787 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
