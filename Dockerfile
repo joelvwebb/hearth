@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0 DATA=/data/data.enc
 WORKDIR /app
 RUN apk add --no-cache su-exec
