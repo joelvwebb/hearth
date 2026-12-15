@@ -1,0 +1,19 @@
+Hearth is a family calendar and household manager that runs on your own server. Nothing goes to anyone else's cloud, and there are no ads or trackers.
+
+<b>What it does</b>
+• A color for every family member, with work schedules, school and activities side by side
+• Hours and time needs: say how long homework or a side job takes and see whether enough time is set aside
+• Tasks, chores, projects and goals
+• Grocery list and meal planning
+• A budget tied to the calendar: log income and expenses straight from events
+• Family chat, suggestions and comments, with parent and kid roles
+• Reports for each section
+
+<b>On your phone</b>
+• Home-screen widgets: upcoming schedule, tasks and projects (tick them off), budget categories, groceries, a month calendar and next up, each with quick Add buttons
+• Notifications for chat, event reminders, suggestions and tasks due, checked from your own server (no Google push)
+• Works offline and syncs when it can
+
+<b>You need a Hearth server.</b> Hearth syncs with a server you run yourself (a small Docker container or Node program, see the project page). Without a server it still works on this device only.
+
+Free software under the MIT license.

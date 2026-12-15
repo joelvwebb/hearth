@@ -1,0 +1,1 @@
+First release: calendar, schedules, hours, tasks and projects, groceries, budget, chat, home-screen widgets and notifications.

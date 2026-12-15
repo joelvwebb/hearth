@@ -1,0 +1,1 @@
+First release: family board with pairing by household code and a corner menu.

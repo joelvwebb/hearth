@@ -1,0 +1,30 @@
+# Draft metadata for the F-Droid data repository (https://gitlab.com/fdroid/fdroiddata), file metadata/org.hearth.family.yml.
+# Text, icon and screenshots come from android/app/fastlane in this repository, so they are not repeated here.
+Categories:
+  - Time
+License: MIT
+AuthorName: Hearth contributors
+WebSite: https://github.com/joelvwebb/hearth
+SourceCode: https://github.com/joelvwebb/hearth
+IssueTracker: https://github.com/joelvwebb/hearth/issues
+Changelog: https://github.com/joelvwebb/hearth/blob/HEAD/CHANGELOG.md
+
+AutoName: Hearth
+
+RepoType: git
+Repo: https://github.com/joelvwebb/hearth.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: android/app
+    gradle:
+      - yes
+    prebuild: sh ../sync-web.sh
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+UpdateCheckData: android/app/build.gradle.kts|versionCode.*\?:\s*(\d+)|.|versionName.*\?:\s*"([^"]+)"
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

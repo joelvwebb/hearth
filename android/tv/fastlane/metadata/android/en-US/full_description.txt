@@ -1,0 +1,10 @@
+The Hearth family board for Android TV: a big, always-on screen showing what each person has on today (or the week), what is due, and dinner tonight.
+
+• One column per family member, in their color, with event times and end times
+• Today and week views, light and dark themes, and a dim mode that moves the picture around to protect the screen
+• Pair it with your household code, approved from a phone. No password to type with a remote.
+• A corner menu keeps the board uncluttered
+
+<b>You need a Hearth server.</b> This app only displays your family's data from a server you run yourself (see the project page). It is view-only.
+
+Free software under the MIT license.

@@ -164,6 +164,10 @@ node server/server.js       # dev server on http://localhost:8787
 
 Android needs JDK 17 and the Android SDK. See [docs/android.md](docs/android.md#build-from-source) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## F-Droid
+
+Both Android apps are ready for F-Droid, with no Google services or trackers. See [docs/fdroid.md](docs/fdroid.md).
+
 ## License
 
 [MIT](LICENSE). The [Atkinson Hyperlegible](https://brailleinstitute.org/freefont) font in `web/fonts` is by the Braille Institute and is used under its open font license.

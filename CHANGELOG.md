@@ -4,6 +4,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+- Android: notifications (chat, event reminders, suggestions, tasks due), checked from your own server; scrolling home-screen widgets with Add buttons, a tasks widget you can tick off, a budget widget and a month calendar widget.
+- TV: pair with the household code (a parent approves it), corner menu, larger family boxes, Refresh.
+- More: Sync now panel. Visible import buttons. Raspberry Pi board.
+- F-Droid metadata and build recipes ([docs/fdroid.md](docs/fdroid.md)).
+
 ## [1.0.0]
 
 First public release.
