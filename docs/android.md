@@ -22,6 +22,7 @@ Press and hold the home screen, choose **Widgets → Hearth**, and add any of th
 | **Tasks & projects** | Open tasks and project progress, by person and how far ahead. |
 | **Groceries** | The open grocery list. |
 | **Budget** | What is left this month, and a scrolling list of your spending categories. Adults and admins only. |
+| **Month calendar** | A full-size month grid. Each day shows a colored pip for every person with something on it. Use the arrows to change month, tap the month name to come back to this month, tap a day to open it, and tap **+ Add** for a new event. |
 | **Next up** | The next event and tonight's dinner. |
 
 Widgets draw from the last snapshot the app saved, so open the app once a day. A snapshot from an earlier day shows "Open Hearth to refresh today's view."

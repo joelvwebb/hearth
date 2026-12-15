@@ -5,4 +5,5 @@
     <string name="w_groceries">The shopping list</string>
     <string name="w_money">Budget categories with what is left this month</string>
     <string name="w_next">The next event and tonight\'s dinner</string>
+    <string name="w_month">The whole month at a glance, with a colored pip for each person who has something on a day</string>
 </resources>

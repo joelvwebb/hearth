@@ -60,7 +60,9 @@ function widgetSnapshot() {
   const dinner = H.list('meals').find(m => m.date === t);
   const evOf = o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; };
   const days = Array.from({ length: 7 }, (_, i) => { const d = H.addDaysS(t, i); return { date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : H.fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }), events: H.occ(d, d).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 20).map(evOf) }; });
-  return { day: t, money, dinner: dinner ? dinner.text : '', days, members: H.list('members').map(m => ({ id: m.id, name: m.name, color: m.color })),
+  const calFrom = H.ymd(new Date(H.pd(t).getFullYear(), H.pd(t).getMonth() - 1, 1)), calTo = H.ymd(new Date(H.pd(t).getFullYear(), H.pd(t).getMonth() + 5, 0)), cal = {};
+  for (const o of H.occ(calFrom, calTo)) { const c = (o.ev.members || []).map(H.color).filter(Boolean), list = cal[o.date] || (cal[o.date] = []); for (const col of (c.length ? c : ['#64748B'])) if (!list.includes(col) && list.length < 4) list.push(col); }
+  return { day: t, money, dinner: dinner ? dinner.text : '', days, cal, members: H.list('members').map(m => ({ id: m.id, name: m.name, color: m.color })),
     events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
     projects: H.list('projects').map(p => { const ts = H.list('tasks').filter(x => x.projectId === p.id), d = ts.filter(x => x.done).length; return { mid: p.memberId || '', title: p.title, done: d, total: ts.length, pct: ts.length ? Math.round(d / ts.length * 100) : 0, over: !!p.due && p.due < t, due: p.due ? H.fmtDate(p.due, { month: 'short', day: 'numeric' }) : '', who: (H.member(p.memberId) || {}).name || '' }; }).filter(p => !p.total || p.done < p.total).slice(0, 15),
     tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ id: x.id, mid: x.memberId || '', dd: x.due || '', title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(x.memberId), who: (H.member(x.memberId) || {}).name || '' })),
@@ -70,6 +72,11 @@ function widgetSnapshot() {
 H.widgetAction = name => {
   if (!H.cfg.setup) return false;
   const map = { 'task-new': () => A['task-new']({ dataset: {} }), 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
+  const cd = /^cal:(\d{4}-\d{2}-\d{2})$/.exec(name);
+  if (cd) {
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    H.prefs.view = 'calendar'; H.prefs.calMode = 'day'; H.prefs.anchor = cd[1]; H.savePrefs(); H.render(); return true;
+  }
   if (name === 'g-add') {
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     H.prefs.view = 'groceries'; H.savePrefs(); H.render();

@@ -20,7 +20,7 @@ class MainActivity : Activity() {
     /** A widget's Add button asks the web app to open a new-entry screen. Waits for the page to be ready. */
     private fun runAction(a: String?) {
         if (a.isNullOrEmpty()) return
-        val safe = a.replace(Regex("[^a-z-]"), "")
+        val safe = a.replace(Regex("[^a-z0-9:-]"), "")
         web.evaluateJavascript("(function t(n){if(window.H&&H.cfg&&H.widgetAction){H.widgetAction('$safe')}else if(n<60){setTimeout(function(){t(n+1)},150)}})(0)", null)
     }
 

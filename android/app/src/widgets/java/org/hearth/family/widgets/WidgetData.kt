@@ -20,7 +20,7 @@ import org.json.JSONObject
 /** The web app sends a small JSON snapshot whenever its data changes; the widgets draw from the last one. */
 object WidgetData {
     private const val PREFS = "hearth_widgets"
-    private val providers = listOf(TodayWidget::class.java, TasksWidget::class.java, GroceriesWidget::class.java, MoneyWidget::class.java, NextWidget::class.java)
+    private val providers = listOf(TodayWidget::class.java, TasksWidget::class.java, GroceriesWidget::class.java, MoneyWidget::class.java, NextWidget::class.java, MonthWidget::class.java)
 
     @JvmStatic
     fun save(ctx: Context, json: String) {
