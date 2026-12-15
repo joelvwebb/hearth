@@ -430,3 +430,24 @@ html.dream .tvev{background:transparent}
   .seg button{padding:0 10px;font-size:.85rem}
   html,body{overflow-x:clip}
 }
+
+/* TV: controls live in a corner menu so the family boxes get the screen */
+.tvboard{position:relative}
+.tvh{align-items:center;padding-right:4.5rem}
+.tvh>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:1.2rem}
+.tvclock{font-size:2.8rem}
+.tvdate{font-size:1.15rem;margin:0}
+.tvobs{flex-basis:100%}
+.tvboard .tvmb{position:absolute;top:2vh;right:2vw;z-index:5;width:52px;min-height:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:26px}
+.tvboard .tvmenu{position:absolute;top:calc(2vh + 60px);right:2vw;z-index:5;min-width:15rem;padding:.6rem;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45);gap:.4rem}
+.tvboard .tvmenu .btn{min-height:46px;font-size:.95rem;justify-content:flex-start}
+html.dream .tvmb,html.dream .tvmenu{display:none}
+.tvgrid{gap:1vw}
+.tvcol{padding:1rem .9rem .8rem}
+.tvcol h2{font-size:1.2rem;margin-bottom:.5rem}
+.tvcol h3{font-size:.8rem;margin:.7rem 0 .3rem}
+.tvev{font-size:.82rem;line-height:1.2;padding:.32rem .6rem;margin-bottom:.3rem;border-radius:10px}
+.tvev span{display:inline;font-size:.74rem;font-weight:600;margin-right:.45em}
+.tvcol.day .tvev span{display:block;margin:0}
+.tvmute{font-size:.85rem}
+.tvf{font-size:1.05rem;min-height:1.4rem}

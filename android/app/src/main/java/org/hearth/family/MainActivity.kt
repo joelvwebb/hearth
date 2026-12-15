@@ -145,7 +145,7 @@ class MainActivity : Activity() {
     /** Back closes a dialog first, then returns to Today, then leaves the app. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        web.evaluateJavascript("""(function(){var d=document.querySelector('dialog[open]');if(d){d.close();return 'x'}
+        web.evaluateJavascript("""(function(){var d=document.querySelector('dialog[open]');if(d){d.close();return 'x'}if(window.H&&H.ui&&H.ui.tvMenu){H.ui.tvMenu=false;H.render();return 'x'}
           if(window.H&&H.cfg.setup&&H.prefs.view!=='today'){H.prefs.view='today';H.savePrefs();H.render();return 'x'}return ''})()""") { r ->
             if (r == "\"x\"") return@evaluateJavascript
             @Suppress("DEPRECATION") super.onBackPressed()
