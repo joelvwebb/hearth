@@ -17,7 +17,7 @@ Repo: https://github.com/joelvwebb/hearth.git
 Builds:
   - versionName: 1.0.0
     versionCode: 1
-    commit: v1.0.0
+    commit: a40fcd834cf2b70f1be51a5ff83b227b8686fc32
     subdir: android/tv
     gradle:
       - yes
