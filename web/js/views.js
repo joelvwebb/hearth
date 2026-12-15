@@ -303,7 +303,12 @@ V.household = () => {
     <section class="panel"><header><h2>Your data</h2></header><div class="tools">${btn('export', 'Download a backup', 'sm')}${btn('import', 'Restore backup', 'sm')}${btn('sample', 'Load sample family', 'sm ghost')}${btn('wipe', 'Erase this device', 'sm danger ghost')}</div></section></div>`;
 };
 
-V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['tasks','groceries','goals','chat','ideas','household'].map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`;
+const syncPanel = () => {
+  const on = !!H.cfg.code, st = H.sync.state, last = H.sync.last;
+  const msg = !on ? 'Not connected to a household.' : st === 'busy' ? 'Syncing now…' : st === 'ok' ? 'Last synced ' + H.when(last) + '.' : st === 'auth' ? 'Signed out. Sign in again to sync.' : st === 'err' ? 'Last try failed: ' + e(H.sync.error || 'no connection') : 'Ready to sync.';
+  return `<section class="panel sect"><header><div><h2>Sync</h2><p class="muted small">${msg} Hearth syncs by itself every few seconds while it is open. Use this to make sure this device has everything, now.</p></div>${btn('sync-now', 'Sync now', 'primary sm')}</header></section>`;
+};
+V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['tasks','groceries','goals','chat','ideas','household'].map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ syncPanel();
 
 /* ================= Chat ================= */
 const when = u => { const d = new Date(u), same = H.ymd(d) === H.today(); return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };

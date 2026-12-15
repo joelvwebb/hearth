@@ -313,6 +313,16 @@ Object.assign(A, {
   'cal-today': () => { P.anchor = H.today(); H.savePrefs(); H.render(); },
   goday: el => { P.anchor = el.dataset.date; if (P.calMode === 'month' || P.view !== 'calendar') P.calMode = 'day'; P.view = 'calendar'; H.savePrefs(); H.render(); },
   'toggle-member': el => { const i = P.hidden.indexOf(el.dataset.id); i < 0 ? P.hidden.push(el.dataset.id) : P.hidden.splice(i, 1); H.savePrefs(); H.render(); },
+  'sync-now': async el => {
+    if (!H.cfg.code) return toast('This device is not connected to a household yet. Sign in under Household first.');
+    if (el && el.classList) { el.disabled = true; el.textContent = 'Syncing…'; }
+    try { H.applyWidgetPending && H.applyWidgetPending(); } catch {}
+    for (let i = 0; i < 20 && H.sync.state === 'busy'; i++) await new Promise(r => setTimeout(r, 250));   // let a sync already under way finish
+    await H.syncNow();
+    const st = H.sync.state;
+    toast(st === 'ok' ? 'Synced. Everything on this device is up to date.' : st === 'auth' ? 'Signed out. Sign in again to sync.' : st === 'gone' ? 'This household is no longer on the server.' : 'Could not reach the server. ' + (H.sync.error || 'Check your connection.'));
+    H.render();
+  },
   'ev-new': el => H.list('members').length ? eventDialog(null, el.dataset.date || H.today()) : A['member-new'](),
   'ev-edit': el => eventDialog(H.get('events', el.dataset.id), el.dataset.date),
   slot: (el, ev) => { if (ev.target.closest('.ev')) return; const r = el.getBoundingClientRect(), m = Math.floor(((ev.clientY - r.top) / 44 * 60 + 300) / 15) * 15, s = Math.min(m, 22 * 60); eventDialog(null, el.dataset.date, { start: H.hhmm(s), end: H.hhmm(s + 60), members: P.hidden.length < H.list('members').length ? H.list('members').filter(x => !P.hidden.includes(x.id)).slice(0, 1).map(x => x.id) : [] }); },
@@ -385,7 +395,6 @@ Object.assign(A, {
   password: passwordDialog,
   signout: async () => { if (H.tv || confirm('Sign out on this device? Data already here stays here.')) { await H.logout(); H.ui.people = null; H.render(); } },
   'account-open': () => { ob.step = 'start'; ob.msg = ''; ob.back = true; H.cfg.setup = false; draw(); },
-  'sync-now': async () => { await H.syncNow(); H.render(); toast(H.sync.state === 'ok' ? 'Up to date' : 'Could not sync'); },
   leave: () => { if (confirm('Disconnect this device? Your data stays here, but it stops syncing.')) { H.leaveHousehold(); H.render(); } },
   export: () => { const text = JSON.stringify({ name: H.cfg.name, db: H.db }, null, 1), name = `hearth-backup-${H.today()}.json`; if (window.HearthNative) return HearthNative.save(name, text); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type:'application/json' })); a.download = name; a.click(); },
   import: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { const j = JSON.parse(await i.files[0].text()); H.db = Object.assign(Object.fromEntries(H.COLS.map(c => [c, []])), H.merge(H.db, j.db)); H.changed(); toast('Backup restored'); } catch { toast('That file is not a Hearth backup.'); } }; i.click(); },
