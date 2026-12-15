@@ -421,3 +421,12 @@ html.dream .tvev{background:transparent}
 .tvgrid{min-height:0}
 .tvcol{overflow:hidden auto;scrollbar-width:none}
 .tvcol::-webkit-scrollbar{display:none}
+
+/* Phone: keep selectors inside the screen (no sideways overflow) */
+@media (max-width:760px){
+  .tools{max-width:100%;min-width:0}
+  .tools>.tools{flex:1 1 100%;min-width:0}
+  .seg{max-width:100%;min-width:0;flex:0 1 auto}
+  .seg button{padding:0 10px;font-size:.85rem}
+  html,body{overflow-x:clip}
+}
