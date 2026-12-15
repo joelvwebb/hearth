@@ -72,6 +72,8 @@ function widgetSnapshot() {
 H.widgetAction = name => {
   if (!H.cfg.setup) return false;
   const map = { 'task-new': () => A['task-new']({ dataset: {} }), 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
+  const go = /^go:(chat|ideas|tasks|groceries)$/.exec(name);
+  if (go) { document.querySelectorAll('dialog[open]').forEach(d => d.close()); H.prefs.view = go[1]; H.savePrefs(); H.render(); return true; }
   const cd = /^cal:(\d{4}-\d{2}-\d{2})$/.exec(name);
   if (cd) {
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -96,8 +98,19 @@ H.applyWidgetPending = () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(H.applyWidgetPending, 200); });
 setTimeout(H.applyWidgetPending, 1500);
+/** Tells the Android app how to check for notifications: server, sign-in and what this person wants to hear about. */
+H.notifyOK = () => !!(window.HearthWidgets && HearthWidgets.notifySupported && HearthWidgets.notifySupported());
+let lastNotify = '';
+H.pushNotify = () => {
+  if (!H.notifyOK()) return;
+  const n = H.prefs.notify || {}, ready = H.cfg.token && H.cfg.code && (H.cfg.url || '').startsWith('https://');
+  const cfg = JSON.stringify({ enabled: !!n.on && !!ready, url: H.cfg.url || '', code: H.cfg.code || '', token: H.cfg.token || '', tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '', chat: n.chat !== false, sug: n.sug !== false, ev: n.ev == null ? 30 : n.ev, tasks: n.tasks !== false });
+  if (cfg === lastNotify) return; lastNotify = cfg;
+  try { HearthWidgets.notifyConfig(cfg); } catch {}
+};
+setTimeout(H.pushNotify, 2500);
 let widgetTimer;
-const pushWidgets = () => { if (!window.HearthWidgets) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try { HearthWidgets.snapshot(JSON.stringify(widgetSnapshot())); } catch {} }, 1500); };
+const pushWidgets = () => { if (!window.HearthWidgets) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try { HearthWidgets.snapshot(JSON.stringify(widgetSnapshot())); } catch {} H.pushNotify(); }, 1500); };
 H.render = src => { if (src === 'remote' && document.querySelector('dialog[open]')) return; draw(); pushWidgets(); };
 H.syncStatus = () => { const d = $('#syncdot'); if (!d) return; const s = H.sync.state; d.innerHTML = `<i class="${s}"></i>${H.cfg.code ? ({ ok:'Synced', busy:'Syncing', idle:'Connecting', err:'Offline', gone:'No access', auth:'Signed out' }[s] + ' · ' + H.cfg.code) : 'This device only'}`; };
 const tick = () => document.querySelectorAll('[data-elapsed]').forEach(el => { const s = Math.max(0, Math.floor((Date.now() - +el.dataset.elapsed) / 1000)); el.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; });
@@ -313,6 +326,19 @@ Object.assign(A, {
   'cal-today': () => { P.anchor = H.today(); H.savePrefs(); H.render(); },
   goday: el => { P.anchor = el.dataset.date; if (P.calMode === 'month' || P.view !== 'calendar') P.calMode = 'day'; P.view = 'calendar'; H.savePrefs(); H.render(); },
   'toggle-member': el => { const i = P.hidden.indexOf(el.dataset.id); i < 0 ? P.hidden.push(el.dataset.id) : P.hidden.splice(i, 1); H.savePrefs(); H.render(); },
+  'notify-toggle': el => {
+    const n = H.prefs.notify || (H.prefs.notify = {});
+    if (!n.on) {
+      if (!H.cfg.token || !H.cfg.code) return toast('Sign in to a household first. Notifications come from your server.');
+      if (!(H.cfg.url || '').startsWith('https://')) return toast('Notifications need your server address to start with https://');
+      n.on = true; H.savePrefs(); try { HearthWidgets.notifyAsk(); } catch {}
+      toast('Notifications on. Hearth checks for news every few minutes.');
+    } else { n.on = false; H.savePrefs(); toast('Notifications off'); }
+    H.pushNotify(); H.render();
+  },
+  'notify-kind': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n[el.dataset.k] = n[el.dataset.k] === false; H.savePrefs(); H.pushNotify(); H.render(); },
+  'notify-lead': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n.ev = +el.dataset.v; H.savePrefs(); H.pushNotify(); H.render(); },
+  'notify-allow': () => { try { HearthWidgets.notifyAsk(); } catch {} },
   'sync-now': async el => {
     if (!H.cfg.code) return toast('This device is not connected to a household yet. Sign in under Household first.');
     if (el && el.classList) { el.disabled = true; el.textContent = 'Syncing…'; }

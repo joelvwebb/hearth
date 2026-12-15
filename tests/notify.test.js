@@ -1,0 +1,34 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const { build } = require('../server/notify');
+
+const NOW = '2026-12-14T15:00:00Z'; // Monday 3:00 pm in UTC
+const t = Date.parse(NOW);
+const db = {
+  members: [{ id: 'm1', name: 'Alex' }],
+  events: [
+    { id: 'e1', title: 'Soccer', date: '2026-12-14', start: '15:20', end: '16:30', members: ['m1'] },
+    { id: 'e2', title: 'Later', date: '2026-12-14', start: '19:00', members: [] },
+    { id: 'e3', title: 'Gone', date: '2026-12-14', start: '15:10', del: true },
+  ],
+  chat: [{ id: 'c1', text: 'Dinner at 6', by: 'sam', byName: 'Sam', u: t - 60e3 }, { id: 'c2', text: 'mine', by: 'me', u: t - 1e3 }, { id: 'c3', text: 'old', by: 'sam', u: t - 30 * 36e5 }],
+  suggestions: [{ id: 's1', text: 'Pizza night', by: 'kid', byName: 'Kid', status: 'open', u: t - 1e3 }, { id: 's2', text: 'A pony', by: 'me', status: 'declined', reply: 'Not this year', u: t - 1e3 }],
+  tasks: [{ id: 't1', title: 'Trash', due: '2026-12-14', done: false }, { id: 't2', title: 'Done', due: '2026-12-14', done: true }],
+};
+const ids = r => r.items.map(i => i.id).sort();
+
+test('chat from others only, recent only; reminders only inside the lead time', () => {
+  const r = build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW, chat: true, ev: 30 });
+  assert.deepEqual(ids(r), ['chat:c1', 'ev:e1:2026-12-14']);
+  assert.match(r.items.find(i => i.kind === 'event').text, /In 20 min, 3:20 pm to 4:30 pm · Alex/);
+});
+
+test('suggestions: adults see new ones from others, authors see the reply', () => {
+  assert.deepEqual(ids(build(db, 'adult', { id: 'me' }, { now: NOW, sug: true })), ['sug:s1', 'sugr:s2:declined']);
+  assert.deepEqual(ids(build(db, 'kid', { id: 'kid' }, { now: NOW, sug: true })), []);
+});
+
+test('task digest waits until 8 am and is switched off by default', () => {
+  assert.deepEqual(ids(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW, tasks: true })), ['tasks:2026-12-14']);
+  assert.deepEqual(ids(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: '2026-12-14T06:00:00Z', tasks: true })), []);
+  assert.deepEqual(build(db, 'adult', { id: 'me' }, { now: NOW }).items, []);
+});

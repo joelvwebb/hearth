@@ -1,0 +1,127 @@
+package org.hearth.family.widgets
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import org.hearth.family.MainActivity
+import org.hearth.family.R
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.TimeZone
+
+/**
+ * Notifications without Google's push service: a self-hosted server cannot push to a phone, so the phone asks it
+ * every ~10 minutes (an inexact alarm that survives Doze) what is new. The server decides what is worth telling
+ * (chat, suggestions, event reminders, tasks due) and the phone shows each id once.
+ */
+object Notifier {
+    private const val PREFS = "hearth_notify"
+    private const val EVERY = 10 * 60 * 1000L
+    const val ACTION = "org.hearth.family.NOTIFY_POLL"
+
+    private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, 0)
+
+    /** The web app passes the server, sign-in and what the person wants to hear about. {} or enabled:false turns it off. */
+    @JvmStatic
+    fun configure(ctx: Context, json: String) {
+        val o = try { JSONObject(json) } catch (e: Exception) { return }
+        val on = o.optBoolean("enabled") && o.optString("url").startsWith("https://") && o.optString("token").isNotEmpty() && o.optString("code").isNotEmpty()
+        val old = p(ctx)
+        val sig = json.hashCode().toString()
+        if (old.getString("sig", "") == sig && old.getBoolean("on", false) == on) return   // nothing changed: keep the current schedule
+        val changedHouse = old.getString("code", "") != o.optString("code") || old.getString("url", "") != o.optString("url")
+        old.edit().putBoolean("on", on).putString("url", o.optString("url").trimEnd('/')).putString("code", o.optString("code")).putString("token", o.optString("token"))
+            .putString("tz", o.optString("tz")).putBoolean("chat", o.optBoolean("chat", true)).putBoolean("sug", o.optBoolean("sug", true))
+            .putString("sig", sig).putInt("ev", o.optInt("ev", 30)).putBoolean("tasks", o.optBoolean("tasks", true)).apply()
+        if (changedHouse || !on) old.edit().remove("seen").putBoolean("primed", false).apply()
+        if (on) schedule(ctx, 60_000L) else cancel(ctx)
+    }
+
+    /** The app is on screen (set by MainActivity): the person can already see new things, so stay quiet. */
+    @JvmStatic
+    fun foreground(ctx: Context, fg: Boolean) { p(ctx).edit().putLong("fg", if (fg) System.currentTimeMillis() else 0L).apply() }
+
+    private fun pi(ctx: Context) = PendingIntent.getBroadcast(ctx, 41, Intent(ctx, NotifyReceiver::class.java).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    fun schedule(ctx: Context, inMs: Long = EVERY) {
+        if (!p(ctx).getBoolean("on", false)) return
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + inMs, pi(ctx))
+    }
+
+    fun cancel(ctx: Context) { (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pi(ctx)) }
+
+    private fun channels(ctx: Context) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        fun ch(id: String, name: String, imp: Int, desc: String) { if (nm.getNotificationChannel(id) == null) nm.createNotificationChannel(NotificationChannel(id, name, imp).also { it.description = desc }) }
+        ch("chat", "Family chat", NotificationManager.IMPORTANCE_HIGH, "New messages from the family")
+        ch("event", "Event reminders", NotificationManager.IMPORTANCE_HIGH, "Shortly before an event starts")
+        ch("ideas", "Suggestions", NotificationManager.IMPORTANCE_DEFAULT, "New suggestions and replies to yours")
+        ch("tasks", "Tasks due", NotificationManager.IMPORTANCE_DEFAULT, "A morning note of what is due today")
+    }
+
+    /** One check: ask the server, show anything not shown before. Runs on a background thread. */
+    fun poll(ctx: Context) {
+        val sp = p(ctx)
+        if (!sp.getBoolean("on", false)) return
+        val q = "tz=" + Uri.encode(sp.getString("tz", "").takeIf { !it.isNullOrEmpty() } ?: TimeZone.getDefault().id) +
+            "&chat=" + (if (sp.getBoolean("chat", true)) 1 else 0) + "&sug=" + (if (sp.getBoolean("sug", true)) 1 else 0) +
+            "&ev=" + sp.getInt("ev", 30) + "&tasks=" + (if (sp.getBoolean("tasks", true)) 1 else 0)
+        val c = URL("${sp.getString("url", "")}/api/h/${sp.getString("code", "")}/notify?$q").openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 15000; c.readTimeout = 20000
+            c.setRequestProperty("Authorization", "Bearer " + sp.getString("token", ""))
+            if (c.responseCode == 401 || c.responseCode == 404) { sp.edit().putBoolean("on", false).apply(); return }   // signed out or household gone: stop quietly
+            if (c.responseCode != 200) return
+            val items = JSONObject(c.inputStream.bufferedReader().readText()).optJSONArray("items") ?: JSONArray()
+            val seen = try { JSONArray(sp.getString("seen", "[]")) } catch (e: Exception) { JSONArray() }
+            val have = LinkedHashSet<String>().also { set -> for (i in 0 until seen.length()) set.add(seen.getString(i)) }
+            val primed = sp.getBoolean("primed", false)
+            val fgAt = sp.getLong("fg", 0L)
+            val quiet = fgAt > 0L && System.currentTimeMillis() - fgAt < 6 * 3600_000L   // on screen right now (cleared when the app leaves the screen)
+            channels(ctx)
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val id = item.getString("id")
+                if (!have.add(id)) continue
+                // The first check after turning notifications on only records what already exists, so old messages don't all pop up at once.
+                if (primed && !quiet) post(ctx, item)
+            }
+            val keep = JSONArray(); have.toList().takeLast(300).forEach { keep.put(it) }
+            sp.edit().putString("seen", keep.toString()).putBoolean("primed", true).apply()
+        } finally { c.disconnect() }
+    }
+
+    private fun post(ctx: Context, it: JSONObject) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return
+        val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("hearth_action", it.optString("act"))
+        val id = it.getString("id")
+        val tap = PendingIntent.getActivity(ctx, id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val kind = it.optString("kind", "chat")
+        val n = android.app.Notification.Builder(ctx, kind).setSmallIcon(R.drawable.ic_launcher_monochrome).setContentTitle(it.optString("title")).setContentText(it.optString("text"))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(it.optString("text"))).setContentIntent(tap).setAutoCancel(true)
+            .setCategory(if (kind == "event") android.app.Notification.CATEGORY_REMINDER else if (kind == "chat") android.app.Notification.CATEGORY_MESSAGE else android.app.Notification.CATEGORY_RECOMMENDATION)
+            .setGroup("hearth_$kind").build()
+        nm.notify(id.hashCode(), n)
+    }
+}
+
+/** Fires for each scheduled check, and after a restart or an app update to start the schedule again. */
+class NotifyReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val app = ctx.applicationContext
+        val pending = goAsync()
+        Thread {
+            try { if (intent.action == Notifier.ACTION) Notifier.poll(app) } catch (_: Throwable) {}
+            finally { Notifier.schedule(app); pending.finish() }
+        }.start()
+    }
+}

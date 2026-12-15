@@ -105,3 +105,22 @@ For automatic release builds on GitHub, see [CONTRIBUTING.md](../CONTRIBUTING.md
 - **Tasks & projects** lists your open tasks (due now, coming up, no date) and also shows your projects with progress bars, and has a **+ Add** button for a new task. When you add it, choose how far ahead to look (only what is due now, the next 7 days, or everything in the future) and whose tasks to show; tap the chip in its header to cycle the range later. Tap the box beside a task to tick or untick it. The widget shows the change at once, and the app records it the next time you open it.
 - **Next up** has an **+ Add** button too, and so does **Groceries** (it opens the list with the item box ready).
 - To change a setting later, long-press the widget and choose Reconfigure (Android 12 and newer), or remove it and add it again.
+
+## Notifications (phone app)
+
+**More → Notifications → Turn on.** Android 13 and newer asks once for permission.
+
+Hearth does not use Google's push service, because your server is your own. Instead the phone asks your server every ten minutes or so (`GET /api/h/<code>/notify`) what is new and shows each item once. That means alerts can be up to about ten minutes late, and it costs almost no battery.
+
+| Alert | When |
+|---|---|
+| Family chat | A message from someone else |
+| Event reminders | 15 min, 30 min or 1 hour before an event starts (or off) |
+| Suggestions | Parents see new ones; whoever sent one sees the reply |
+| Tasks due | One note at 8 am listing what is due or late |
+
+- Your server address must start with `https://` (Android blocks plain http).
+- Nothing is stored on the server for this, and kids and display accounts only get what their role can see.
+- Tapping an alert opens the right screen. While Hearth is on screen it stays quiet.
+- Turning it on only records what already exists, so you are not buried in old messages.
+- If a phone's battery saver stops background checks, set Hearth to "Unrestricted" under Android's app battery settings.

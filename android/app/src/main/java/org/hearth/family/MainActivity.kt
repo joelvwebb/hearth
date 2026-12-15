@@ -36,6 +36,21 @@ class MainActivity : Activity() {
         fun snapshot(json: String) {
             try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("save", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {}
             /** Task ticks made on a widget, waiting for the web app to apply them. */
+        /** Notifications (phone only): the web app hands over the server, sign-in and choices; the phone checks every few minutes. */
+        @JavascriptInterface
+        fun notifyConfig(json: String) { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("configure", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {} }
+        @JavascriptInterface
+        fun notifySupported(): Boolean = try { Class.forName("org.hearth.family.widgets.Notifier"); true } catch (_: Throwable) { false }
+        /** Android 13+ asks the person before an app may show notifications. */
+        @JavascriptInterface
+        fun notifyAllowed(): Boolean = (getSystemService(android.app.NotificationManager::class.java)).areNotificationsEnabled()
+        @JavascriptInterface
+        fun notifyAsk() {
+            runOnUiThread {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 11)
+                else if (!getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) try { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } catch (_: Exception) {}
+            }
+        }
         @JavascriptInterface
         fun takePending(): String = try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("takePending", android.content.Context::class.java).invoke(null, applicationContext) as String } catch (_: Throwable) { "{}" }
     }
@@ -110,6 +125,15 @@ class MainActivity : Activity() {
         web.requestFocus()
         pendingAction = intent.getStringExtra("hearth_action")
         web.loadUrl(BuildConfig.START)
+    }
+
+    private fun fg(on: Boolean) { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("foreground", android.content.Context::class.java, Boolean::class.javaPrimitiveType).invoke(null, applicationContext, on) } catch (_: Throwable) {} }
+    override fun onResume() { super.onResume(); fg(true) }
+    override fun onPause() { fg(false); super.onPause() }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code == 11) web.evaluateJavascript("window.H&&H.render&&H.render()", null)
     }
 
     @Deprecated("Deprecated in Java")

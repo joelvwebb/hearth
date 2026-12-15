@@ -308,7 +308,17 @@ const syncPanel = () => {
   const msg = !on ? 'Not connected to a household.' : st === 'busy' ? 'Syncing now…' : st === 'ok' ? 'Last synced ' + H.when(last) + '.' : st === 'auth' ? 'Signed out. Sign in again to sync.' : st === 'err' ? 'Last try failed: ' + e(H.sync.error || 'no connection') : 'Ready to sync.';
   return `<section class="panel sect"><header><div><h2>Sync</h2><p class="muted small">${msg} Hearth syncs by itself every few seconds while it is open. Use this to make sure this device has everything, now.</p></div>${btn('sync-now', 'Sync now', 'primary sm')}</header></section>`;
 };
-V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['tasks','groceries','goals','chat','ideas','household'].map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ syncPanel();
+const notifyPanel = () => {
+  if (!H.notifyOK()) return '';
+  const n = H.prefs.notify || {}, on = !!n.on, allowed = !HearthWidgets.notifyAllowed || HearthWidgets.notifyAllowed();
+  const chk = (k, label) => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-act="notify-kind" data-k="${k}" ${n[k] !== false ? 'checked' : ''}><span>${label}</span></label>`;
+  const lead = n.ev == null ? 30 : n.ev;
+  return `<section class="panel sect"><header><div><h2>Notifications</h2><p class="muted small">${on ? 'Hearth checks your server every few minutes and tells you what is new. Alerts can arrive up to about ten minutes late.' : 'Get an alert for family chat, upcoming events, suggestions and tasks due. Hearth checks your own server every few minutes; nothing goes through anyone else.'}</p></div>${btn('notify-toggle', on ? 'Turn off' : 'Turn on', on ? 'sm' : 'primary sm')}</header>
+    ${on && !allowed ? `<p class="bad small" role="alert">Android is blocking Hearth notifications. ${btn('notify-allow', 'Allow in Android settings', 'sm')}</p>` : ''}
+    ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
+      <div><div class="muted small" style="margin-bottom:6px">Remind me before an event</div><div class="seg">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button data-act="notify-lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div></div></div>` : ''}</section>`;
+};
+V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['tasks','groceries','goals','chat','ideas','household'].map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
 
 /* ================= Chat ================= */
 const when = u => { const d = new Date(u), same = H.ymd(d) === H.today(); return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };

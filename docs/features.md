@@ -72,3 +72,5 @@ Under **Holidays → Add Sunday readings…** Hearth adds an all-day event for e
 - **TV app** with a family board, dark mode, an in-app dim timer and a system **screen saver**.
 
 See [Android, widgets and TV](android.md).
+
+- **Notifications (Android).** Chat, event reminders, suggestions and tasks due, checked from your own server every ~10 minutes. See [android.md](android.md#notifications-phone-app).

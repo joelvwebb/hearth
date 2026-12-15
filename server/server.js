@@ -186,7 +186,7 @@ http.createServer(async (req, res) => {
         if (!roleOf(h, user.id)) { h.members.push({ uid: user.id, role: 'kid' }); user.houses.push(code); dirty = true; }
         const role = roleOf(h, user.id); return send(res, 200, { code, name: h.name, role, db: view(h.db, role) });
       }
-      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board))?$/);
+      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board|notify))?$/);
       if (m) {
         const h = store.houses[m[1]], role = h && roleOf(h, user.id);
         if (!role) return err(res, 404, 'This household is not available to your account.');
@@ -199,6 +199,10 @@ http.createServer(async (req, res) => {
           const tok = (req.headers.authorization || '').slice(7), ses = store.sessions[sha(tok)];
           if (ses && ses.exp - Date.now() < 60 * DAY) { ses.exp = Date.now() + 90 * DAY; dirty = true; }
           return send(res, 200, require('./board').render(view(h.db, role), h.name, { tz: url.searchParams.get('tz'), refresh: url.searchParams.get('refresh') }), 'text/html; charset=utf-8');
+        }
+        if (sub === 'notify' && req.method === 'GET') {   // what the Android app should alert about; the app polls this and remembers what it has shown
+          const q = k => url.searchParams.get(k);
+          return send(res, 200, require('./notify').build(view(h.db, role), role, user, { tz: q('tz'), chat: q('chat') === '1', sug: q('sug') === '1', ev: q('ev'), tasks: q('tasks') === '1' }));
         }
         if (role !== 'admin') return err(res, 403, 'Only a parent (admin) can manage accounts.');
         const people = () => h.members.map(x => ({ uid: x.uid, role: x.role, name: (store.users[x.uid] || {}).name || x.uid, email: x.uid }));
