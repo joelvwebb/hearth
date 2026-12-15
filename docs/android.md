@@ -18,10 +18,10 @@ Press and hold the home screen, choose **Widgets → Hearth**, and add any of th
 
 | Widget | Shows |
 |---|---|
-| **Family today** | Today's events for **every** family member, with a colored dot for each person on an event and their names. All-day items come first. |
-| **Due now** | Tasks that are overdue or due today. |
+| **Upcoming schedule** | Events for **every** family member, for 1, 3, 5 or 7 days, with a colored dot for each person and their names. All-day items come first. |
+| **Tasks & projects** | Open tasks and project progress, by person and how far ahead. |
 | **Groceries** | The open grocery list. |
-| **Money left** | Money left this month. Adults and admins only. |
+| **Budget** | What is left this month, and a scrolling list of your spending categories. Adults and admins only. |
 | **Next up** | The next event and tonight's dinner. |
 
 Widgets draw from the last snapshot the app saved, so open the app once a day. A snapshot from an earlier day shows "Open Hearth to refresh today's view."
@@ -99,7 +99,7 @@ For automatic release builds on GitHub, see [CONTRIBUTING.md](../CONTRIBUTING.md
 
 ## Widget settings
 
-- **Family** (the schedule widget) scrolls. When you add it, pick how many days it shows: just that day, the next 3, 5 or 7. Tap the day chip in its header to cycle through them, and tap **+ Add** to jump straight to a new event.
+- **Upcoming schedule** scrolls. When you add it, pick how many days it shows: just that day, the next 3, 5 or 7. Tap the day chip in its header to cycle through them, and tap **+ Add** to jump straight to a new event.
 - **Budget** scrolls through your spending categories with progress bars (red when over). When you add it, tick which categories to show; none ticked means all. Tap **+ Expense** or **+ Income** to jump straight to the entry screen.
 - **Tasks** lists your open tasks (due now, coming up, no date) also shows your projects with progress bars, and has a **+ Add** button for a new task. When you add it, choose how far ahead to look (only what is due now, the next 7 days, or everything in the future) and whose tasks to show; tap the chip in its header to cycle the range later. Tap the box beside a task to tick or untick it. The widget shows the change at once, and the app records it the next time you open it.
 - **Next up** has an **+ Add** button too, and so does **Groceries** (it opens the list with the item box ready).

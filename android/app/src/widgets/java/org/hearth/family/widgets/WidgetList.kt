@@ -236,7 +236,7 @@ abstract class ListWidget : AppWidgetProvider() {
 
 class TodayWidget : ListWidget() {
     override val kind = "today"
-    override val title = "Family"
+    override val title = "Upcoming schedule"
     override val empty = "Nothing scheduled."
 
     override fun onReceive(ctx: Context, intent: Intent) {

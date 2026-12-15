@@ -68,7 +68,7 @@ Under **Holidays → Add Sunday readings…** Hearth adds an all-day event for e
 - Works on phones, tablets and desktops.
 
 ## Android
-- **Phone app** with five home-screen widgets: Family today (everyone's events), Due now, Groceries, Money left, Next up.
+- **Phone app** with five home-screen widgets: Upcoming schedule (everyone's events), Tasks & projects, Groceries, Budget, Next up.
 - **TV app** with a family board, dark mode, an in-app dim timer and a system **screen saver**.
 
 See [Android, widgets and TV](android.md).
