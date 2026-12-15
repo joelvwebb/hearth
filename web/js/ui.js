@@ -62,7 +62,8 @@ function widgetSnapshot() {
   const days = Array.from({ length: 7 }, (_, i) => { const d = H.addDaysS(t, i); return { date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : H.fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }), events: H.occ(d, d).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 20).map(evOf) }; });
   return { day: t, money, dinner: dinner ? dinner.text : '', days,
     events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
-    tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(x.memberId), who: (H.member(x.memberId) || {}).name || '' })),
+    projects: H.list('projects').map(p => { const ts = H.list('tasks').filter(x => x.projectId === p.id), d = ts.filter(x => x.done).length; return { title: p.title, done: d, total: ts.length, pct: ts.length ? Math.round(d / ts.length * 100) : 0, over: !!p.due && p.due < t, due: p.due ? H.fmtDate(p.due, { month: 'short', day: 'numeric' }) : '', who: (H.member(p.memberId) || {}).name || '' }; }).filter(p => !p.total || p.done < p.total).slice(0, 15),
+    tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ id: x.id, title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(x.memberId), who: (H.member(x.memberId) || {}).name || '' })),
     groceries: H.list('groceries').filter(x => !x.done).slice(0, 40).map(x => ({ name: x.name, qty: x.qty })) };
 }
 /** Called by the Android widgets' Add buttons (through MainActivity) to jump straight to a new-entry screen. */
@@ -80,6 +81,14 @@ H.widgetAction = name => {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   map[name](); return true;
 };
+/** Ticks and unticks made on the Android widget wait in the phone until the app is open; apply them here. */
+H.applyWidgetPending = () => {
+  if (!window.HearthWidgets || !HearthWidgets.takePending) return;
+  let m; try { m = JSON.parse(HearthWidgets.takePending() || '{}'); } catch { return; }
+  for (const [id, done] of Object.entries(m)) { const t = H.get('tasks', id); if (t && !!t.done !== !!done) { t.done = !!done; H.put('tasks', t); } }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(H.applyWidgetPending, 200); });
+setTimeout(H.applyWidgetPending, 1500);
 let widgetTimer;
 const pushWidgets = () => { if (!window.HearthWidgets) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try { HearthWidgets.snapshot(JSON.stringify(widgetSnapshot())); } catch {} }, 1500); };
 H.render = src => { if (src === 'remote' && document.querySelector('dialog[open]')) return; draw(); pushWidgets(); };

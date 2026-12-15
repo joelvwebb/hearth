@@ -8,6 +8,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Color
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StrikethroughSpan
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -16,7 +21,7 @@ import org.hearth.family.R
 import org.json.JSONObject
 
 /** One row in a list widget: a heading ("Tomorrow") or an item. */
-data class Row(val text: CharSequence, val heading: Boolean = false, val cat: JSONObject? = null)
+data class Row(val text: CharSequence, val heading: Boolean = false, val cat: JSONObject? = null, val taskId: String? = null, val done: Boolean = false)
 
 object WidgetCats {
     private const val PREFS = "hearth_widgets"
@@ -48,27 +53,44 @@ object WidgetRows {
         return when (kind) {
             "today" -> today(s, WidgetDays.get(ctx, id))
             "money" -> money(s, WidgetCats.get(ctx, id))
-            "tasks" -> tasks(s)
+            "tasks" -> tasks(s, WidgetData.pending(ctx))
             "groceries" -> WidgetData.list(s.optJSONArray("groceries")).map { val q = it.optInt("qty", 1); Row("☐  ${it.optString("name")}" + if (q > 1) "  ×$q" else "") }
             else -> emptyList()
         }
     }
 
-    /** Overdue and due today first, then what is coming, then tasks with no date. */
-    private fun tasks(s: JSONObject): List<Row> {
+    /** Overdue and due today first, then what is coming, then projects, then tasks with no date. */
+    private fun tasks(s: JSONObject, pending: JSONObject): List<Row> {
         val all = WidgetData.list(s.optJSONArray("tasks"))
         val out = ArrayList<Row>()
         fun item(t: JSONObject): Row {
+            val id = t.optString("id")
+            val done = pending.optBoolean(id, false)
             val bits = listOfNotNull(
                 if (t.optBoolean("late")) "late" else t.optString("due").takeIf { it.isNotEmpty() && !t.optBoolean("now") },
                 t.optString("who").takeIf { it.isNotEmpty() })
-            return Row(WidgetData.dot(t.optString("title") + if (bits.isNotEmpty()) "\n" + bits.joinToString("  ·  ") else "", t.optString("c")))
+            val txt = SpannableString(WidgetData.dot(t.optString("title") + if (bits.isNotEmpty()) "\n" + bits.joinToString("  ·  ") else "", t.optString("c")))
+            if (done) { txt.setSpan(StrikethroughSpan(), 0, txt.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); txt.setSpan(ForegroundColorSpan(Color.parseColor("#80808080")), 0, txt.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            return Row(txt, false, null, id, done)
         }
         val now = all.filter { it.optBoolean("now") }
         val later = all.filter { !it.optBoolean("now") && it.optString("due").isNotEmpty() }
         val none = all.filter { it.optString("due").isEmpty() }
         if (now.isNotEmpty()) { out.add(Row("Due now", true)); now.forEach { out.add(item(it)) } }
         if (later.isNotEmpty()) { out.add(Row("Coming up", true)); later.forEach { out.add(item(it)) } }
+        val projects = WidgetData.list(s.optJSONArray("projects"))
+        if (projects.isNotEmpty()) {
+            out.add(Row("Projects", true))
+            projects.forEach { p ->
+                val total = p.optInt("total")
+                val sub = listOfNotNull(p.optString("due").takeIf { it.isNotEmpty() }?.let { "Due $it" }, p.optString("who").takeIf { it.isNotEmpty() }).joinToString("  ·  ")
+                out.add(Row("", false, JSONObject()
+                    .put("name", p.optString("title"))
+                    .put("spent", if (total == 0) "no steps yet" else "${p.optInt("done")}")
+                    .put("plan", if (total == 0) "" else "$total steps")
+                    .put("pct", p.optInt("pct")).put("over", p.optBoolean("over")).put("left", sub)))
+            }
+        }
         if (none.isNotEmpty()) { out.add(Row("No date", true)); none.forEach { out.add(item(it)) } }
         return out
     }
@@ -120,16 +142,24 @@ class HearthListService : RemoteViewsService() {
                 cv.setProgressBar(R.id.bar, 100, c.optInt("pct").coerceIn(0, 100), false)
                 cv.setViewVisibility(R.id.bar, if (c.optString("plan").isEmpty()) View.GONE else View.VISIBLE)
                 cv.setTextViewText(R.id.sub, c.optString("left"))
-                cv.setOnClickFillInIntent(R.id.name, Intent())
+                cv.setOnClickFillInIntent(R.id.name, Intent().putExtra("op", "open"))
                 return cv
+            }
+            if (r.taskId != null) {
+                val tv = RemoteViews(ctx.packageName, R.layout.widget_task)
+                tv.setTextViewText(R.id.chk, if (r.done) "☑" else "☐")
+                tv.setTextViewText(R.id.row, r.text)
+                tv.setOnClickFillInIntent(R.id.chk, Intent().putExtra("op", "toggle").putExtra("id", r.taskId))
+                tv.setOnClickFillInIntent(R.id.row, Intent().putExtra("op", "open"))
+                return tv
             }
             val v = RemoteViews(ctx.packageName, if (r.heading) R.layout.widget_head else R.layout.widget_row)
             v.setTextViewText(R.id.row, r.text)
-            v.setOnClickFillInIntent(R.id.row, Intent())
+            v.setOnClickFillInIntent(R.id.row, Intent().putExtra("op", "open"))
             return v
         }
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 4
+        override fun getViewTypeCount() = 5
         override fun getItemId(pos: Int) = pos.toLong()
         override fun hasStableIds() = true
     }
@@ -151,7 +181,7 @@ abstract class ListWidget : AppWidgetProvider() {
             v.setRemoteAdapter(R.id.list, svc)
             v.setEmptyView(R.id.list, R.id.empty)
             v.setTextViewText(R.id.empty, emptyText(ctx, s))
-            val tpl = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            val tpl = PendingIntent.getActivity(ctx, 0, Intent(ctx, WidgetTapActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             v.setPendingIntentTemplate(R.id.list, tpl)
             v.setOnClickPendingIntent(R.id.title, WidgetData.open(ctx))
             if (kind == "today") {
@@ -270,5 +300,19 @@ class BudgetConfigActivity : Activity() {
             .setNegativeButton("Cancel") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()
+    }
+}
+
+/** Catches taps on list rows: a tick box toggles the task quietly, anything else opens the app. */
+class WidgetTapActivity : Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        if (intent.getStringExtra("op") == "toggle") {
+            intent.getStringExtra("id")?.let { WidgetData.toggleTask(this, it) }
+        } else {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        finish()
+        overridePendingTransition(0, 0)
     }
 }

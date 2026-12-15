@@ -35,7 +35,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun snapshot(json: String) {
             try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("save", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {}
-        }
+            /** Task ticks made on a widget, waiting for the web app to apply them. */
+        @JavascriptInterface
+        fun takePending(): String = try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("takePending", android.content.Context::class.java).invoke(null, applicationContext) as String } catch (_: Throwable) { "{}" }
+    }
     }
 
     /** Lets the web app save a backup file to Downloads, since a WebView cannot download blob links. */

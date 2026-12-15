@@ -28,6 +28,25 @@ object WidgetData {
         refresh(ctx)
     }
 
+    /** Tasks ticked or unticked on a widget, waiting for the web app: {taskId: done}. */
+    fun pending(ctx: Context): JSONObject = try { JSONObject(ctx.getSharedPreferences(PREFS, 0).getString("pending", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+
+    fun toggleTask(ctx: Context, id: String) {
+        val p = pending(ctx)
+        p.put(id, !p.optBoolean(id, false))
+        ctx.getSharedPreferences(PREFS, 0).edit().putString("pending", p.toString()).apply()
+        refresh(ctx)
+    }
+
+    /** Called by the web app (through MainActivity): hands over the waiting changes once. */
+    @JvmStatic
+    fun takePending(ctx: Context): String {
+        val prefs = ctx.getSharedPreferences(PREFS, 0)
+        val v = prefs.getString("pending", "{}") ?: "{}"
+        prefs.edit().remove("pending").apply()
+        return v
+    }
+
     fun get(ctx: Context): JSONObject? {
         val raw = ctx.getSharedPreferences(PREFS, 0).getString("s", null) ?: return null
         return try { JSONObject(raw) } catch (e: Exception) { null }
