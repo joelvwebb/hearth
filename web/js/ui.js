@@ -62,13 +62,13 @@ function widgetSnapshot() {
   const days = Array.from({ length: 7 }, (_, i) => { const d = H.addDaysS(t, i); return { date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : H.fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }), events: H.occ(d, d).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 20).map(evOf) }; });
   return { day: t, money, dinner: dinner ? dinner.text : '', days,
     events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
-    tasks: H.list('tasks').filter(x => !x.done && x.due && x.due <= t).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 25).map(x => ({ title: x.title, late: x.due < t, c: H.color(x.memberId) })),
+    tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(x.memberId), who: (H.member(x.memberId) || {}).name || '' })),
     groceries: H.list('groceries').filter(x => !x.done).slice(0, 40).map(x => ({ name: x.name, qty: x.qty })) };
 }
 /** Called by the Android widgets' Add buttons (through MainActivity) to jump straight to a new-entry screen. */
 H.widgetAction = name => {
   if (!H.cfg.setup) return false;
-  const map = { 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
+  const map = { 'task-new': () => A['task-new']({ dataset: {} }), 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
   if (name === 'g-add') {
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     H.prefs.view = 'groceries'; H.savePrefs(); H.render();

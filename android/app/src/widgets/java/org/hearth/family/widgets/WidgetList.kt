@@ -48,10 +48,29 @@ object WidgetRows {
         return when (kind) {
             "today" -> today(s, WidgetDays.get(ctx, id))
             "money" -> money(s, WidgetCats.get(ctx, id))
-            "tasks" -> WidgetData.list(s.optJSONArray("tasks")).map { Row(WidgetData.dot(it.optString("title") + if (it.optBoolean("late")) "  (late)" else "", it.optString("c"))) }
+            "tasks" -> tasks(s)
             "groceries" -> WidgetData.list(s.optJSONArray("groceries")).map { val q = it.optInt("qty", 1); Row("☐  ${it.optString("name")}" + if (q > 1) "  ×$q" else "") }
             else -> emptyList()
         }
+    }
+
+    /** Overdue and due today first, then what is coming, then tasks with no date. */
+    private fun tasks(s: JSONObject): List<Row> {
+        val all = WidgetData.list(s.optJSONArray("tasks"))
+        val out = ArrayList<Row>()
+        fun item(t: JSONObject): Row {
+            val bits = listOfNotNull(
+                if (t.optBoolean("late")) "late" else t.optString("due").takeIf { it.isNotEmpty() && !t.optBoolean("now") },
+                t.optString("who").takeIf { it.isNotEmpty() })
+            return Row(WidgetData.dot(t.optString("title") + if (bits.isNotEmpty()) "\n" + bits.joinToString("  ·  ") else "", t.optString("c")))
+        }
+        val now = all.filter { it.optBoolean("now") }
+        val later = all.filter { !it.optBoolean("now") && it.optString("due").isNotEmpty() }
+        val none = all.filter { it.optString("due").isEmpty() }
+        if (now.isNotEmpty()) { out.add(Row("Due now", true)); now.forEach { out.add(item(it)) } }
+        if (later.isNotEmpty()) { out.add(Row("Coming up", true)); later.forEach { out.add(item(it)) } }
+        if (none.isNotEmpty()) { out.add(Row("No date", true)); none.forEach { out.add(item(it)) } }
+        return out
     }
 
     private fun money(s: JSONObject, chosen: Set<String>): List<Row> {
@@ -144,6 +163,9 @@ abstract class ListWidget : AppWidgetProvider() {
             if (kind == "today") {
                 v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
                 v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 1, "ev-new"))
+            } else if (kind == "tasks") {
+                v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
+                v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 6, "task-new"))
             } else if (kind == "groceries") {
                 v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
                 v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 5, "g-add"))
@@ -186,8 +208,8 @@ class MoneyWidget : ListWidget() {
 
 class TasksWidget : ListWidget() {
     override val kind = "tasks"
-    override val title = "Due now"
-    override val empty = "Nothing overdue or due today."
+    override val title = "Tasks"
+    override val empty = "No open tasks. Nice."
 }
 
 class GroceriesWidget : ListWidget() {
