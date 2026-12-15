@@ -186,7 +186,7 @@ http.createServer(async (req, res) => {
         if (!roleOf(h, user.id)) { h.members.push({ uid: user.id, role: 'kid' }); user.houses.push(code); dirty = true; }
         const role = roleOf(h, user.id); return send(res, 200, { code, name: h.name, role, db: view(h.db, role) });
       }
-      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user))?$/);
+      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board))?$/);
       if (m) {
         const h = store.houses[m[1]], role = h && roleOf(h, user.id);
         if (!role) return err(res, 404, 'This household is not available to your account.');
@@ -194,6 +194,11 @@ http.createServer(async (req, res) => {
         if (!sub) {
           if (req.method === 'GET') return send(res, 200, { name: h.name, role, db: view(h.db, role) });
           if (req.method === 'PUT') { if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.'); apply(h, body.db || {}, role, user); dirty = true; return send(res, 200, { name: h.name, role, db: view(h.db, role) }); }
+        }
+        if (sub === 'board' && req.method === 'GET') {   // plain-HTML board for tiny displays (Pi Zero); renews the display's sign-in while it polls
+          const tok = (req.headers.authorization || '').slice(7), ses = store.sessions[sha(tok)];
+          if (ses && ses.exp - Date.now() < 60 * DAY) { ses.exp = Date.now() + 90 * DAY; dirty = true; }
+          return send(res, 200, require('./board').render(view(h.db, role), h.name, { tz: url.searchParams.get('tz'), refresh: url.searchParams.get('refresh') }), 'text/html; charset=utf-8');
         }
         if (role !== 'admin') return err(res, 403, 'Only a parent (admin) can manage accounts.');
         const people = () => h.members.map(x => ({ uid: x.uid, role: x.role, name: (store.users[x.uid] || {}).name || x.uid, email: x.uid }));
