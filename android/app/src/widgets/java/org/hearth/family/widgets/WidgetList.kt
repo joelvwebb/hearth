@@ -23,6 +23,18 @@ import org.json.JSONObject
 /** One row in a list widget: a heading ("Tomorrow") or an item. */
 data class Row(val text: CharSequence, val heading: Boolean = false, val cat: JSONObject? = null, val taskId: String? = null, val done: Boolean = false)
 
+object TaskPrefs {
+    private const val PREFS = "hearth_widgets"
+    /** 0 = due now only, 1 = plus the next 7 days, 2 = everything in the future. */
+    fun range(ctx: Context, id: Int) = ctx.getSharedPreferences(PREFS, 0).getInt("trange_$id", 2)
+    fun setRange(ctx: Context, id: Int, n: Int) = ctx.getSharedPreferences(PREFS, 0).edit().putInt("trange_$id", n).apply()
+    /** Member ids to show ("none" = unassigned). Empty means everyone. */
+    fun people(ctx: Context, id: Int): Set<String> = ctx.getSharedPreferences(PREFS, 0).getStringSet("tpeople_$id", emptySet()) ?: emptySet()
+    fun setPeople(ctx: Context, id: Int, v: Set<String>) = ctx.getSharedPreferences(PREFS, 0).edit().putStringSet("tpeople_$id", v).apply()
+    fun next(n: Int) = (n + 1) % 3
+    fun label(n: Int) = when (n) { 0 -> "Due now"; 1 -> "7 days"; else -> "All" }
+}
+
 object WidgetCats {
     private const val PREFS = "hearth_widgets"
     /** Category ids chosen for one budget widget; empty means "show them all". */
@@ -53,15 +65,21 @@ object WidgetRows {
         return when (kind) {
             "today" -> today(s, WidgetDays.get(ctx, id))
             "money" -> money(s, WidgetCats.get(ctx, id))
-            "tasks" -> tasks(s, WidgetData.pending(ctx))
+            "tasks" -> tasks(s, WidgetData.pending(ctx), TaskPrefs.range(ctx, id), TaskPrefs.people(ctx, id))
             "groceries" -> WidgetData.list(s.optJSONArray("groceries")).map { val q = it.optInt("qty", 1); Row("☐  ${it.optString("name")}" + if (q > 1) "  ×$q" else "") }
             else -> emptyList()
         }
     }
 
     /** Overdue and due today first, then what is coming, then projects, then tasks with no date. */
-    private fun tasks(s: JSONObject, pending: JSONObject): List<Row> {
-        val all = WidgetData.list(s.optJSONArray("tasks"))
+    private fun tasks(s: JSONObject, pending: JSONObject, range: Int, people: Set<String>): List<Row> {
+        fun who(mid: String) = people.isEmpty() || people.contains(mid.ifEmpty { "none" })
+        val day = s.optString("day")
+        val horizon = try { java.time.LocalDate.parse(day).plusDays(7).toString() } catch (e: Exception) { "9999" }
+        val all = WidgetData.list(s.optJSONArray("tasks")).filter { who(it.optString("mid")) }.filter {
+            val dd = it.optString("dd")
+            it.optBoolean("now") || range == 2 || dd.isEmpty() || (range == 1 && dd <= horizon)
+        }
         val out = ArrayList<Row>()
         fun item(t: JSONObject): Row {
             val id = t.optString("id")
@@ -75,10 +93,10 @@ object WidgetRows {
         }
         val now = all.filter { it.optBoolean("now") }
         val later = all.filter { !it.optBoolean("now") && it.optString("due").isNotEmpty() }
-        val none = all.filter { it.optString("due").isEmpty() }
+        val none = if (range == 0) emptyList() else all.filter { it.optString("due").isEmpty() }
         if (now.isNotEmpty()) { out.add(Row("Due now", true)); now.forEach { out.add(item(it)) } }
         if (later.isNotEmpty()) { out.add(Row("Coming up", true)); later.forEach { out.add(item(it)) } }
-        val projects = WidgetData.list(s.optJSONArray("projects"))
+        val projects = WidgetData.list(s.optJSONArray("projects")).filter { who(it.optString("mid")) }
         if (projects.isNotEmpty()) {
             out.add(Row("Projects", true))
             projects.forEach { p ->
@@ -189,6 +207,11 @@ abstract class ListWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.days, WidgetDays.label(WidgetDays.get(ctx, id)))
                 val cycle = Intent(ctx, TodayWidget::class.java).setAction(TodayWidget.CYCLE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 v.setOnClickPendingIntent(R.id.days, PendingIntent.getBroadcast(ctx, id, cycle, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            } else if (kind == "tasks") {
+                v.setViewVisibility(R.id.days, View.VISIBLE)
+                v.setTextViewText(R.id.days, TaskPrefs.label(TaskPrefs.range(ctx, id)))
+                val cycle = Intent(ctx, TasksWidget::class.java).setAction(TasksWidget.CYCLE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                v.setOnClickPendingIntent(R.id.days, PendingIntent.getBroadcast(ctx, id, cycle, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             } else v.setViewVisibility(R.id.days, View.GONE)
             if (kind == "today") {
                 v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
@@ -238,8 +261,19 @@ class MoneyWidget : ListWidget() {
 
 class TasksWidget : ListWidget() {
     override val kind = "tasks"
-    override val title = "Tasks"
+    override val title = "Tasks & projects"
     override val empty = "No open tasks. Nice."
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == CYCLE) {
+            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+            if (id != 0) { TaskPrefs.setRange(ctx, id, TaskPrefs.next(TaskPrefs.range(ctx, id))); onUpdate(ctx, AppWidgetManager.getInstance(ctx), intArrayOf(id)) }
+            return
+        }
+        super.onReceive(ctx, intent)
+    }
+
+    companion object { const val CYCLE = "org.hearth.family.widgets.CYCLE_TASKS" }
 }
 
 class GroceriesWidget : ListWidget() {
@@ -314,5 +348,45 @@ class WidgetTapActivity : Activity() {
         }
         finish()
         overridePendingTransition(0, 0)
+    }
+}
+
+/** Tasks & projects settings: how far ahead to look, then whose tasks to show. */
+class TasksConfigActivity : Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        fun done() {
+            TasksWidget().onUpdate(this, AppWidgetManager.getInstance(this), intArrayOf(id))
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); finish()
+        }
+        val people = WidgetData.list(WidgetData.get(this)?.optJSONArray("members"))
+        fun askPeople() {
+            if (people.isEmpty()) { done(); return }
+            val ids = people.map { it.optString("id") } + "none"
+            val names = (people.map { it.optString("name") } + "Not assigned to anyone").toTypedArray()
+            val chosen = TaskPrefs.people(this, id)
+            val ticked = BooleanArray(ids.size) { chosen.isEmpty() || chosen.contains(ids[it]) }
+            AlertDialog.Builder(this)
+                .setTitle("Whose tasks should it show?")
+                .setMultiChoiceItems(names, ticked) { _, i, on -> ticked[i] = on }
+                .setPositiveButton("Save") { _, _ ->
+                    val picked = ids.filterIndexed { i, _ -> ticked[i] }.toSet()
+                    TaskPrefs.setPeople(this, id, if (picked.size == ids.size) emptySet() else picked)
+                    done()
+                }
+                .setNegativeButton("Cancel") { _, _ -> finish() }
+                .setOnCancelListener { finish() }
+                .show()
+        }
+        AlertDialog.Builder(this)
+            .setTitle("How far ahead should it look?")
+            .setSingleChoiceItems(arrayOf("Only what is due now", "Due now and the next 7 days", "Everything, including all future tasks"), TaskPrefs.range(this, id)) { d, i ->
+                TaskPrefs.setRange(this, id, i); d.dismiss(); askPeople()
+            }
+            .setOnCancelListener { finish() }
+            .show()
     }
 }

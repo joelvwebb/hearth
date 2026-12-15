@@ -101,6 +101,6 @@ For automatic release builds on GitHub, see [CONTRIBUTING.md](../CONTRIBUTING.md
 
 - **Family** (the schedule widget) scrolls. When you add it, pick how many days it shows: just that day, the next 3, 5 or 7. Tap the day chip in its header to cycle through them, and tap **+ Add** to jump straight to a new event.
 - **Budget** scrolls through your spending categories with progress bars (red when over). When you add it, tick which categories to show; none ticked means all. Tap **+ Expense** or **+ Income** to jump straight to the entry screen.
-- **Tasks** lists your open tasks (due now, coming up, no date) also shows your projects with progress bars, and has a **+ Add** button for a new task. Tap the box beside a task to tick or untick it. The widget shows the change at once, and the app records it the next time you open it.
+- **Tasks** lists your open tasks (due now, coming up, no date) also shows your projects with progress bars, and has a **+ Add** button for a new task. When you add it, choose how far ahead to look (only what is due now, the next 7 days, or everything in the future) and whose tasks to show; tap the chip in its header to cycle the range later. Tap the box beside a task to tick or untick it. The widget shows the change at once, and the app records it the next time you open it.
 - **Next up** has an **+ Add** button too, and so does **Groceries** (it opens the list with the item box ready).
 - To change a setting later, long-press the widget and choose Reconfigure (Android 12 and newer), or remove it and add it again.

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Hearth</string>
     <string name="w_today">Today\'s schedule for the whole family</string>
-    <string name="w_tasks">Open tasks, with what is due now first</string>
+    <string name="w_tasks">Tasks and projects, by person and how far ahead</string>
     <string name="w_groceries">The shopping list</string>
     <string name="w_money">Money left this month</string>
     <string name="w_next">The next event and tonight\'s dinner</string>
