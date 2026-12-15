@@ -3,6 +3,17 @@
 const e = H.esc, P = H.prefs, A = {}, C = {}, F = {};
 const $ = (s, r = document) => r.querySelector(s);
 const ico = H.ico;
+let pairTimer;
+const pairStop = () => { clearInterval(pairTimer); pairTimer = null; };
+const pairPoll = async () => {
+  const pr = ob.pair; if (!pr) return pairStop();
+  if (Date.now() > pr.until) { pairStop(); ob.pair = null; ob.step = 'pair'; ob.msg = 'That pairing code expired. Enter the household code to get a new one.'; return draw(); }
+  try {
+    const j = await H.pairPoll(pr.id, pr.secret);
+    if (j.status !== 'ok') return;
+    pairStop(); ob.pair = null; await H.pairDone(j, pr.code); ob.back = false; ob.step = 'start'; H.render();
+  } catch (er) { if (er.status === 410) { pairStop(); ob.pair = null; ob.step = 'pair'; ob.msg = er.message; draw(); } }
+};
 const ob = { step:'start', msg:'', code:'', email:'', back:false };
 
 /* ---------- theme ---------- */
@@ -416,6 +427,9 @@ Object.assign(A, {
   'acct-add': () => modal({ title:'Add an account', sub:'For a partner, a child or the TV. They sign in with this username and password.', save:'Create account',
     body: `${field('Name', '<input type="text" name="name" required>')}${field('Email or username', '<input type="text" name="email" autocapitalize="off" autocomplete="off" required>')}${field('Password (10+ characters)', '<input type="password" name="password" minlength="10" autocomplete="new-password" required>')}${field('Role', `<select name="role">${opts(Object.entries(H.ROLE_LABEL), 'kid')}</select>`)}`,
     onSave: (fd, d) => { H.addAccount({ name: fd.get('name'), email: fd.get('email'), password: fd.get('password'), role: fd.get('role') }).then(p => { H.ui.people = p; d.close(); H.render(); toast('Account created'); }, er => d.err(er.message)); return false; } }),
+  'pair-tv': () => modal({ title:'Pair a TV', sub:'On the TV, choose Pair with household code and enter your household code. It shows six digits; enter them here.', save:'Pair TV',
+    body: `<input class="codein" type="text" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six-digit code shown on the TV" autocomplete="off" required><p class="muted small" style="margin-top:10px">The TV gets a view-only Display account. Remove it under Accounts to sign the TV out.</p>`,
+    onSave: (fd, d) => { H.pairApprove(H.cfg.code, String(fd.get('pin')).trim()).then(() => H.people()).then(p => { H.ui.people = p; d.close(); H.render(); toast('TV paired. It signs in within a few seconds.'); }, er => d.err(er.message)); return false; } }),
   'acct-remove': el => { if (confirm('Remove this person from the household? They keep their login but lose access.')) H.removePerson(el.dataset.uid).then(p => { H.ui.people = p; H.render(); }, er => toast(er.message)); },
   'create-code': async () => { if (!H.cfg.token) return A['account-open'](); try { const code = await H.createHousehold(); H.render(); modal({ title:'Your household code', save:'Done', sub:'Give this code to family members. They enter it when they create an account, or choose “Join with a code”.', body:`<div class="code" style="text-align:center">${code}</div>` }); } catch (er) { toast(er.message); } },
   join: () => H.cfg.token ? joinDialog() : A['account-open'](),
@@ -428,7 +442,7 @@ Object.assign(A, {
   sample: () => { if (!H.list('members').length || confirm('Add a sample family alongside your data?')) H.loadSample(); },
   wipe: () => { if (confirm('Erase everything stored on this device? If you are connected to a household, it stays safe on the server.')) { localStorage.clear(); location.reload(); } },
   /* onboarding */
-  'ob-step': el => { ob.step = el.dataset.s; ob.msg = ''; draw(); },
+  'ob-step': el => { pairStop(); ob.pair = null; ob.step = el.dataset.s; ob.msg = ''; draw(); },
   'ob-back': () => { ob.back = false; H.cfg.setup = true; H.saveCfg(); H.render(); },
   'ob-local': () => { ob.step = 'people'; draw(); },
   'ob-sample': () => { H.loadSample(); },
@@ -454,6 +468,7 @@ Object.assign(F, {
   'ob-signin': async (f, fd) => { ob.email = fd.get('email'); try { await H.login(ob.email, fd.get('password')); await finishAuth(); } catch (er) { ob.msg = er.message; draw(); } },
   'ob-signup': async (f, fd) => { ob.email = fd.get('email'); try { await H.register({ name: fd.get('name'), email: ob.email, password: fd.get('password'), code: fd.get('code') }); await finishAuth(); } catch (er) { ob.msg = er.message; draw(); } },
   'ob-newhouse': async (f, fd) => { H.cfg.name = fd.get('name').trim(); try { ob.code = await H.createHousehold(); H.cfg.setup = false; ob.step = 'code'; ob.msg = ''; } catch (er) { ob.msg = er.message; } draw(); },
+  'ob-pair': async (f, fd) => { try { const code = String(fd.get('code') || '').trim(), j = await H.pairStart(code); ob.pair = { id: j.id, secret: j.secret, pin: j.pin, code, until: Date.now() + j.ttl }; ob.step = 'pairing'; ob.msg = ''; draw(); pairStop(); pairTimer = setInterval(pairPoll, 3000); } catch (er) { ob.msg = er.message; draw(); } },
   'ob-joinhouse': async (f, fd) => { try { await H.joinHousehold(fd.get('code')); ob.back = false; H.render(); } catch (er) { ob.msg = er.message; draw(); } },
 });
 
@@ -469,6 +484,8 @@ function onboarding() {
   const logo = `<div class="brand" style="padding:0 0 28px">${H.logo()}<div>Hearth</div></div>`;
   const back = to => `<p style="margin-top:18px">${btn('ob-step', 'Back', 'ghost', `data-s="${to}"`)}</p>`;
   const pw = (name, auto) => field('Password', `<input type="password" name="${name}" autocomplete="${auto}" ${auto === 'new-password' ? 'minlength="10"' : ''} required>`);
+  if (ob.step === 'pair') return `<div class="welcome">${logo}<h1>Pair this TV</h1><p class="muted" style="margin:6px 0 0">Enter your six-digit household code. No password to type here.</p><form data-form="ob-pair" class="stack" style="margin-top:20px"><input class="codein" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six-digit household code" autocomplete="off" required autofocus>${msg}<div><button class="btn primary" type="submit">Get pairing code</button></div></form>${url}${back('start')}</div>`;
+  if (ob.step === 'pairing' && ob.pair) return `<div class="welcome">${logo}<h1>Approve this TV</h1><p class="muted" style="margin:6px 0 20px">On your phone or computer, open Hearth, go to <strong>More, Household</strong>, choose <strong>Pair a TV</strong> and enter:</p><div class="panel" style="text-align:center;padding:30px"><div class="code" aria-label="Code ${ob.pair.pin.split('').join(' ')}">${ob.pair.pin}</div></div><p class="muted small" style="margin-top:14px" role="status">Waiting for approval. This code works for ten minutes. The TV signs in by itself once you approve it.</p><div style="margin-top:14px">${btn('ob-step', 'Cancel', 'ghost', 'data-s="start"')}</div></div>`;
   if (ob.step === 'signin') return `<div class="welcome">${logo}<h1>Sign in</h1><form data-form="ob-signin" class="stack" style="margin-top:20px">${field('Email', `<input type="text" inputmode="email" name="email" value="${e(ob.email)}" autocomplete="username" autocapitalize="off" required>`)}${pw('password', 'current-password')}${msg}<div><button class="btn primary" type="submit">Sign in</button></div></form>${url}${back('start')}</div>`;
   if (ob.step === 'signup') return `<div class="welcome">${logo}<h1>Create an account</h1><p class="muted" style="margin:6px 0 0">Your password needs at least 10 characters. A long phrase works well.</p><form data-form="ob-signup" class="stack" style="margin-top:20px">${field('Your name', '<input type="text" name="name" autocomplete="name" required>')}${field('Email', `<input type="text" inputmode="email" name="email" value="${e(ob.email)}" autocomplete="username" autocapitalize="off" required>`)}${pw('password', 'new-password')}${field('Household code', '<input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Six digits, from a family member" autocomplete="off">')}<p class="muted small">Joining family? Enter their code. Setting up the household yourself? Leave it blank.</p>${msg}<div><button class="btn primary" type="submit">Create account</button></div></form>${url}${back('start')}</div>`;
   if (ob.step === 'house') return `<div class="welcome">${logo}<h1>Set up your household</h1><div class="stack" style="margin-top:20px"><form class="option" data-form="ob-newhouse"><h3>Start a new household</h3>${field('Household name', '<input type="text" name="name" placeholder="The Rivera family" required>')}<div><button class="btn primary" type="submit">Create household</button></div></form>
@@ -476,7 +493,7 @@ function onboarding() {
   if (ob.step === 'code') return `<div class="welcome">${logo}<h1>Your household code</h1><p class="muted" style="margin:6px 0 20px">Share these six digits. A family member enters them when they create their own account.</p><div class="panel" style="text-align:center;padding:30px"><div class="code" aria-label="Code ${ob.code.split('').join(' ')}">${ob.code}</div></div><div style="margin-top:20px">${btn('ob-people', 'Continue', 'primary')}</div></div>`;
   if (ob.step === 'people') return `<div class="welcome">${logo}<h1>Who is in the household?</h1><p class="muted" style="margin:6px 0 20px">Each person gets a color across the calendar. You can add more later.</p><form data-form="ob-people" class="stack">${[1, 2, 3, 4, 5, 6].map(i => `<div class="row" style="flex-wrap:nowrap"><input type="text" name="n${i}" placeholder="${['Your name','Partner','Child','Child','Child','Someone else'][i - 1]}" aria-label="Person ${i}" ${i === 1 ? 'required' : ''}><select name="r${i}" style="flex:0 0 110px" aria-label="Role"><option value="adult" ${i <= 2 ? 'selected' : ''}>Adult</option><option value="kid" ${i > 2 ? 'selected' : ''}>Kid</option></select></div>`).join('')}<div><button class="btn primary" type="submit">Start using Hearth</button></div></form></div>`;
   return `<div class="welcome">${logo}<h1>Run the household from one place</h1><p class="muted" style="margin:6px 0 22px">Schedules, hours, chores, groceries and money, color-coded by person.</p>
-    <div class="stack"><div class="option"><h3>Sign in to share with your family</h3><p class="muted small">Your calendar, tasks and budget stay in sync on every phone and computer.</p><div class="tools">${btn('ob-step', 'Sign in', 'primary', 'data-s="signin"')}${btn('ob-step', 'Create an account', '', 'data-s="signup"')}</div>${url}</div>
+    <div class="stack"><div class="option"><h3>Sign in to share with your family</h3><p class="muted small">Your calendar, tasks and budget stay in sync on every phone and computer.</p><div class="tools">${H.tv ? btn('ob-step', 'Pair with household code', 'primary', 'data-s="pair"') + btn('ob-step', 'Sign in with a password', '', 'data-s="signin"') : btn('ob-step', 'Sign in', 'primary', 'data-s="signin"') + btn('ob-step', 'Create an account', '', 'data-s="signup"')}</div>${url}</div>
     ${H.tv ? '' : `<div class="option"><h3>Only on this device</h3><p class="muted small">No account needed. You can sign in later and your data comes along.</p><div class="tools">${btn('ob-local', 'Set up here')}${btn('ob-sample', 'Look around with a sample family', 'ghost')}</div></div>`}</div>${ob.back ? `<p style="margin-top:18px">${btn('ob-back', 'Back to the app', 'ghost')}</p>` : ''}</div>`;
 }
 const btn = (act, label, cls = '', data = '') => `<button class="btn ${cls}" data-act="${act}" ${data}>${label}</button>`;

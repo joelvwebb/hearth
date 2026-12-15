@@ -250,6 +250,11 @@ H.createHousehold = async () => {
   const j = await post('/api/household', { name: H.cfg.name, db: H.db });
   H.cfg.role = 'admin'; H.cfg.code = j.code; H.cfg.setup = true; H.cfg.user.houses = [...(H.cfg.user.houses || []), j.code]; H.saveCfg(); H.sync.state = 'ok'; H.sync.last = Date.now(); return j.code;
 };
+/** Pair a TV: start (TV), poll (TV), approve (a signed-in parent). */
+H.pairStart = code => post('/api/pair/start', { code });
+H.pairPoll = (id, secret) => post('/api/pair/poll', { id, secret });
+H.pairApprove = (code, pin) => post('/api/h/' + code + '/pair', { pin });
+H.pairDone = async (j, code) => { signedIn(j); await H.joinHousehold(code); };
 H.joinHousehold = async code => adopt(await post('/api/join', { code }), code);
 /** After signing in: open the first household on the account, if there is one. */
 H.afterAuth = async () => { const code = H.cfg.code && (H.cfg.user.houses || []).includes(H.cfg.code) ? H.cfg.code : (H.cfg.user.houses || [])[0]; if (!code) return 'nohouse'; await adopt(await api('/api/h/' + code), code); return 'joined'; };

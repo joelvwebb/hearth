@@ -112,6 +112,7 @@ const clean = s => String(s || '').trim();
 const pub = u => ({ id: u.id, name: u.name, email: u.email, houses: u.houses, roles: roles(u) });
 
 // Failure counters: [timestamps]. Used for logins, and for wrong household codes.
+const pairs = new Map();
 const fails = new Map();
 const failCount = (k, win) => (fails.get(k) || []).filter(t => Date.now() - t < win).length;
 const fail = (k, win) => fails.set(k, [...(fails.get(k) || []).filter(t => Date.now() - t < win), Date.now()]);
@@ -162,6 +163,28 @@ http.createServer(async (req, res) => {
         fails.delete('acct:' + email); return send(res, 200, { token: session(u), user: pub(u) });
       }
 
+      /* Pair a TV: the TV enters the household code and shows a short pairing code; a parent approves it from a signed-in device.
+         The household code alone never signs anything in. Pairings live in memory for ten minutes and are never saved. */
+      if (p === '/api/pair/start' && req.method === 'POST') {
+        const code = clean(body.code);
+        if (failCount('pair:' + ip, 36e5) >= 30) return err(res, 429, 'Too many tries. Wait an hour and try again.');
+        fail('pair:' + ip, 36e5);
+        if (!/^\d{6}$/.test(code) || !store.houses[code]) return err(res, 404, 'No household has that code. Check the six digits and try again.');
+        for (const [k, v] of pairs) if (v.exp < Date.now()) pairs.delete(k);
+        if (pairs.size >= 50) return err(res, 429, 'Too many pairings are waiting. Try again in a few minutes.');
+        let pin; do { pin = String(crypto.randomInt(0, 1000000)).padStart(6, '0'); } while ([...pairs.values()].some(v => v.pin === pin));
+        const id = crypto.randomBytes(12).toString('hex'), secret = crypto.randomBytes(24).toString('base64url');
+        pairs.set(id, { pin, code, secret: sha(secret), exp: Date.now() + 10 * 60e3, done: null });
+        return send(res, 200, { id, secret, pin, ttl: 10 * 60e3 });
+      }
+      if (p === '/api/pair/poll' && req.method === 'POST') {
+        const v = pairs.get(clean(body.id));
+        if (v && v.exp < Date.now()) pairs.delete(clean(body.id));
+        if (!v || v.exp < Date.now() || v.secret !== sha(String(body.secret || ''))) return err(res, 410, 'That pairing code expired. Start again.');
+        if (!v.done) return send(res, 200, { status: 'pending' });
+        pairs.delete(clean(body.id)); return send(res, 200, { status: 'ok', ...v.done });
+      }
+
       const user = auth(req);
       if (!user) return err(res, 401, 'Sign in to continue.');
       if (p === '/api/logout' && req.method === 'POST') { delete store.sessions[sha(req.headers.authorization.slice(7))]; dirty = true; return send(res, 200, {}); }
@@ -186,7 +209,7 @@ http.createServer(async (req, res) => {
         if (!roleOf(h, user.id)) { h.members.push({ uid: user.id, role: 'kid' }); user.houses.push(code); dirty = true; }
         const role = roleOf(h, user.id); return send(res, 200, { code, name: h.name, role, db: view(h.db, role) });
       }
-      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board|notify))?$/);
+      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board|notify|pair))?$/);
       if (m) {
         const h = store.houses[m[1]], role = h && roleOf(h, user.id);
         if (!role) return err(res, 404, 'This household is not available to your account.');
@@ -205,6 +228,15 @@ http.createServer(async (req, res) => {
           return send(res, 200, require('./notify').build(view(h.db, role), role, user, { tz: q('tz'), chat: q('chat') === '1', sug: q('sug') === '1', ev: q('ev'), tasks: q('tasks') === '1' }));
         }
         if (role !== 'admin') return err(res, 403, 'Only a parent (admin) can manage accounts.');
+        if (sub === 'pair' && req.method === 'POST') {   // a parent approves the pairing code shown on a TV; it becomes a view-only Display account
+          const k = 'pairpin:' + user.id;
+          if (failCount(k, 36e5) >= 10) return err(res, 429, 'Too many wrong pairing codes. Try again in an hour.');
+          const pin = clean(body.pin), v = [...pairs.values()].find(x => x.pin === pin && x.code === m[1] && x.exp > Date.now() && !x.done);
+          if (!v) { fail(k, 36e5); return err(res, 404, 'No TV is waiting with that code. Check the six digits shown on the TV; they expire after ten minutes.'); }
+          const s = crypto.randomBytes(16), id = 'tv-' + crypto.randomBytes(5).toString('hex'), u = { id, name: 'TV', email: id, salt: s.toString('base64'), hash: hashPw(crypto.randomBytes(24).toString('base64'), s).toString('base64'), houses: [m[1]], made: Date.now(), admin: false };
+          store.users[id] = u; h.members.push({ uid: id, role: 'viewer' }); v.done = { token: session(u), user: pub(u) }; dirty = true;
+          return send(res, 200, { ok: true });
+        }
         const people = () => h.members.map(x => ({ uid: x.uid, role: x.role, name: (store.users[x.uid] || {}).name || x.uid, email: x.uid }));
         if (sub === 'people') return send(res, 200, { people: people() });
         const tgt = h.members.find(x => x.uid === body.uid);

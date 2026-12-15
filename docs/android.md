@@ -124,3 +124,11 @@ Hearth does not use Google's push service, because your server is your own. Inst
 - Tapping an alert opens the right screen. While Hearth is on screen it stays quiet.
 - Turning it on only records what already exists, so you are not buried in old messages.
 - If a phone's battery saver stops background checks, set Hearth to "Unrestricted" under Android's app battery settings.
+
+## Pairing the TV without typing a password
+
+On the TV app choose **Pair with household code**, enter the six-digit household code (and the server address if asked), and the TV shows a second six-digit pairing code. On a phone or computer signed in as a parent: **Household → Accounts → Pair a TV**, enter that code. The TV signs in by itself within a few seconds.
+
+- The household code alone never signs a TV in. A parent has to approve each pairing, and pairing codes expire after ten minutes.
+- The TV gets its own view-only **Display** account named TV. Remove it under Accounts to sign that TV out.
+- "Sign in with a password" is still there if you prefer it.
