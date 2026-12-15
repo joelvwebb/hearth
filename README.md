@@ -9,7 +9,7 @@
 **A family calendar and household manager you host yourself.**
 Everyone's schedule, hours, chores, groceries and money in one place, color-coded by person.
 
-[Download](#download) · [Install](#install-the-server) · [Features](docs/features.md) · [FAQ](docs/faq.md) · [Android and TV](docs/android.md)
+[Download](#download) · [Install](#install-the-server) · [Features](docs/features.md) · [FAQ](docs/faq.md) · [Android and TV](docs/android.md) · [Raspberry Pi board](docs/raspberry-pi.md)
 
 [![CI](https://github.com/joelvwebb/hearth/actions/workflows/ci.yml/badge.svg)](https://github.com/joelvwebb/hearth/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/joelvwebb/hearth)](https://github.com/joelvwebb/hearth/releases/latest)
@@ -138,6 +138,7 @@ Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - [Features](docs/features.md)
 - [Install and update](docs/install.md)
 - [Android phone, widgets and TV](docs/android.md)
+- [Raspberry Pi board (works on a Pi Zero W)](docs/raspberry-pi.md)
 - [Importing a budget or calendar](docs/importing.md)
 - [FAQ](docs/faq.md)
 - [How it works](docs/architecture.md)
