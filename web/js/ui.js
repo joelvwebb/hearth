@@ -69,6 +69,12 @@ function widgetSnapshot() {
 H.widgetAction = name => {
   if (!H.cfg.setup) return false;
   const map = { 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
+  if (name === 'g-add') {
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    H.prefs.view = 'groceries'; H.savePrefs(); H.render();
+    setTimeout(() => { const i = document.querySelector('form[data-form="grocery"] input[name="name"], #main input[name="name"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80);
+    return true;
+  }
   if (!map[name]) return false;
   if (name !== 'ev-new' && !H.canSeeMoney()) return false;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());

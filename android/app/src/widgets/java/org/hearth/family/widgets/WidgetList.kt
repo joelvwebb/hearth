@@ -144,6 +144,9 @@ abstract class ListWidget : AppWidgetProvider() {
             if (kind == "today") {
                 v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
                 v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 1, "ev-new"))
+            } else if (kind == "groceries") {
+                v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
+                v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 5, "g-add"))
             } else if (kind == "money" && WidgetData.fresh(s) && s!!.optJSONObject("money") != null) {
                 v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Expense")
                 v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 2, "tx-out"))
