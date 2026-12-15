@@ -403,6 +403,7 @@ Object.assign(A, {
   'proj-new': projDialog, 'proj-edit': el => projDialog(H.get('projects', el.dataset.id)),
   'member-new': () => memberDialog(), 'member-edit': el => memberDialog(H.get('members', el.dataset.id)),
   report: el => H.openReport(el.dataset.s, modal),
+  'tv-refresh': async el => { if (el && el.classList) { el.disabled = true; el.textContent = 'Refreshing…'; } try { await H.syncNow(); } catch {} toast(H.sync.state === 'ok' ? 'Refreshed' : H.sync.state === 'auth' ? 'Signed out. Sign in again.' : 'Could not reach the server.'); H.render(); },
   'tv-theme': () => { P.theme = { dark:'light', light:'auto', auto:'dark' }[P.theme] || 'dark'; H.savePrefs(); applyTheme(); H.render(); },
   'tv-idle': () => { const o = [0, 5, 15, 30, 60], i = o.indexOf(+P.tvIdle || 0); P.tvIdle = o[(i + 1) % o.length]; H.savePrefs(); H.render(); },
   'tv-saver': () => { if (window.HearthNative && HearthNative.openScreensaverSettings) HearthNative.openScreensaverSettings(); else toast('Screen saver settings are on the Android TV itself.'); },
