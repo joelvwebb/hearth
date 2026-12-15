@@ -67,73 +67,12 @@ object WidgetData {
     }
 }
 
-abstract class ListWidget : AppWidgetProvider() {
-    abstract val title: String
-    abstract val empty: String
-    abstract fun rows(s: JSONObject): List<CharSequence>
-
-    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.get(ctx)
-        val rows = if (WidgetData.fresh(s)) rows(s!!) else emptyList()
-        val rowIds = intArrayOf(R.id.r0, R.id.r1, R.id.r2, R.id.r3, R.id.r4, R.id.r5, R.id.r6, R.id.r7, R.id.r8, R.id.r9, R.id.r10, R.id.r11)
-        val v = RemoteViews(ctx.packageName, R.layout.widget_list)
-        v.setTextViewText(R.id.title, title)
-        rowIds.forEachIndexed { i, id ->
-            if (i < rows.size) { v.setViewVisibility(id, View.VISIBLE); v.setTextViewText(id, rows[i]) } else v.setViewVisibility(id, View.GONE)
-        }
-        v.setTextViewText(R.id.empty, WidgetData.message(ctx, s, empty))
-        v.setViewVisibility(R.id.empty, if (rows.isEmpty()) View.VISIBLE else View.GONE)
-        v.setOnClickPendingIntent(R.id.root, WidgetData.open(ctx))
-        for (id in ids) mgr.updateAppWidget(id, v)
-    }
-}
-
-class TodayWidget : ListWidget() {
-    override val title = "Family today"
-    override val empty = "Nothing scheduled today."
-    override fun rows(s: JSONObject) = WidgetData.list(s.optJSONArray("events")).map { e ->
-        val cs = e.optJSONArray("cs")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: listOf(e.optString("c"))
-        val who = e.optString("who")
-        WidgetData.dots("${e.optString("t")}  ${e.optString("title")}" + if (who.isNotEmpty()) "  ·  $who" else "", cs)
-    }
-}
-
-class TasksWidget : ListWidget() {
-    override val title = "Due now"
-    override val empty = "Nothing overdue or due today."
-    override fun rows(s: JSONObject) = WidgetData.list(s.optJSONArray("tasks")).map { WidgetData.dot(it.optString("title") + if (it.optBoolean("late")) "  (late)" else "", it.optString("c")) }
-}
-
-class GroceriesWidget : ListWidget() {
-    override val title = "Groceries"
-    override val empty = "The list is empty."
-    override fun rows(s: JSONObject) = WidgetData.list(s.optJSONArray("groceries")).map { val q = it.optInt("qty", 1); "☐  ${it.optString("name")}" + if (q > 1) "  ×$q" else "" }
-}
-
-class MoneyWidget : AppWidgetProvider() {
-    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.get(ctx)
-        val v = RemoteViews(ctx.packageName, R.layout.widget_money)
-        val m = s?.optJSONObject("money")
-        if (WidgetData.fresh(s) && m != null) {
-            v.setTextViewText(R.id.big, m.optString("left"))
-            v.setTextViewText(R.id.sub, "In ${m.optString("in")}   Out ${m.optString("out")}")
-            v.setTextViewText(R.id.label, "Left this month")
-        } else {
-            v.setTextViewText(R.id.big, "")
-            v.setTextViewText(R.id.label, "Money")
-            v.setTextViewText(R.id.sub, if (WidgetData.fresh(s)) "Money is shown to adults and admins." else WidgetData.message(ctx, s, ""))
-        }
-        v.setOnClickPendingIntent(R.id.root, WidgetData.open(ctx))
-        for (id in ids) mgr.updateAppWidget(id, v)
-    }
-}
-
 class NextWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         val s = WidgetData.get(ctx)
         val v = RemoteViews(ctx.packageName, R.layout.widget_money)
         v.setTextViewText(R.id.label, "Next up")
+        for (id in ids) v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 4, "ev-new"))
         if (WidgetData.fresh(s)) {
             val now = java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
             val next = WidgetData.list(s!!.optJSONArray("events")).firstOrNull { it.optInt("m") >= now }

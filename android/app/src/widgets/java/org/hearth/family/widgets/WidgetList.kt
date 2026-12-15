@@ -1,0 +1,249 @@
+package org.hearth.family.widgets
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import android.widget.RemoteViews
+import android.widget.RemoteViewsService
+import org.hearth.family.MainActivity
+import org.hearth.family.R
+import org.json.JSONObject
+
+/** One row in a list widget: a heading ("Tomorrow") or an item. */
+data class Row(val text: CharSequence, val heading: Boolean = false, val cat: JSONObject? = null)
+
+object WidgetCats {
+    private const val PREFS = "hearth_widgets"
+    /** Category ids chosen for one budget widget; empty means "show them all". */
+    fun get(ctx: Context, id: Int): Set<String> = ctx.getSharedPreferences(PREFS, 0).getStringSet("cats_$id", emptySet()) ?: emptySet()
+    fun set(ctx: Context, id: Int, v: Set<String>) = ctx.getSharedPreferences(PREFS, 0).edit().putStringSet("cats_$id", v).apply()
+}
+
+object WidgetGo {
+    /** Opens Hearth on a new-entry screen ("ev-new", "tx-out", "tx-in"). */
+    fun pending(ctx: Context, code: Int, action: String): PendingIntent =
+        PendingIntent.getActivity(ctx, code, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("hearth_action", action).setAction("go-$action"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+}
+
+object WidgetDays {
+    val CHOICES = intArrayOf(1, 3, 5, 7)
+    private const val PREFS = "hearth_widgets"
+    fun get(ctx: Context, id: Int) = ctx.getSharedPreferences(PREFS, 0).getInt("days_$id", 1)
+    fun set(ctx: Context, id: Int, n: Int) = ctx.getSharedPreferences(PREFS, 0).edit().putInt("days_$id", n).apply()
+    fun next(n: Int) = CHOICES[(CHOICES.indexOf(n) + 1) % CHOICES.size]
+    fun label(n: Int) = if (n == 1) "Today" else "$n days"
+}
+
+/** Builds the rows for each kind of list widget from the last snapshot the web app saved. */
+object WidgetRows {
+    fun build(ctx: Context, kind: String, id: Int): List<Row> {
+        val s = WidgetData.get(ctx)
+        if (s == null || !WidgetData.fresh(s)) return emptyList()
+        return when (kind) {
+            "today" -> today(s, WidgetDays.get(ctx, id))
+            "money" -> money(s, WidgetCats.get(ctx, id))
+            "tasks" -> WidgetData.list(s.optJSONArray("tasks")).map { Row(WidgetData.dot(it.optString("title") + if (it.optBoolean("late")) "  (late)" else "", it.optString("c"))) }
+            "groceries" -> WidgetData.list(s.optJSONArray("groceries")).map { val q = it.optInt("qty", 1); Row("☐  ${it.optString("name")}" + if (q > 1) "  ×$q" else "") }
+            else -> emptyList()
+        }
+    }
+
+    private fun money(s: JSONObject, chosen: Set<String>): List<Row> {
+        val m = s.optJSONObject("money") ?: return emptyList()
+        val out = ArrayList<Row>()
+        out.add(Row("Left ${m.optString("left")}   ·   In ${m.optString("in")}   ·   Out ${m.optString("out")}", true))
+        WidgetData.list(m.optJSONArray("cats")).filter { chosen.isEmpty() || chosen.contains(it.optString("id")) }.forEach { out.add(Row("", false, it)) }
+        return out
+    }
+
+    private fun today(s: JSONObject, n: Int): List<Row> {
+        val days = WidgetData.list(s.optJSONArray("days"))
+        // Older snapshots only carry today's events.
+        val src = if (days.isEmpty()) listOf(JSONObject().put("label", "Today").put("events", s.optJSONArray("events"))) else days.take(n)
+        val out = ArrayList<Row>()
+        for (d in src) {
+            val evs = WidgetData.list(d.optJSONArray("events"))
+            if (evs.isEmpty()) continue
+            if (n > 1) out.add(Row(d.optString("label"), true))
+            for (e in evs) {
+                val cs = e.optJSONArray("cs")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: listOf(e.optString("c"))
+                val who = e.optString("who")
+                out.add(Row(WidgetData.dots("${e.optString("t")}\n${e.optString("title")}" + if (who.isNotEmpty()) "  ·  $who" else "", cs)))
+            }
+        }
+        return out
+    }
+}
+
+class HearthListService : RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0), intent.getStringExtra("kind") ?: "today")
+
+    private class Factory(val ctx: Context, val id: Int, val kind: String) : RemoteViewsFactory {
+        var rows: List<Row> = emptyList()
+        override fun onCreate() {}
+        override fun onDataSetChanged() { rows = WidgetRows.build(ctx, kind, id) }
+        override fun onDestroy() {}
+        override fun getCount() = rows.size
+        override fun getViewAt(pos: Int): RemoteViews {
+            val r = rows.getOrNull(pos) ?: return RemoteViews(ctx.packageName, R.layout.widget_row)
+            val c = r.cat
+            if (c != null) {
+                val cv = RemoteViews(ctx.packageName, if (c.optBoolean("over")) R.layout.widget_cat_over else R.layout.widget_cat)
+                cv.setTextViewText(R.id.name, c.optString("name"))
+                cv.setTextViewText(R.id.amt, c.optString("spent") + if (c.optString("plan").isNotEmpty()) " of ${c.optString("plan")}" else "")
+                cv.setProgressBar(R.id.bar, 100, c.optInt("pct").coerceIn(0, 100), false)
+                cv.setViewVisibility(R.id.bar, if (c.optString("plan").isEmpty()) View.GONE else View.VISIBLE)
+                cv.setTextViewText(R.id.sub, c.optString("left"))
+                cv.setOnClickFillInIntent(R.id.name, Intent())
+                return cv
+            }
+            val v = RemoteViews(ctx.packageName, if (r.heading) R.layout.widget_head else R.layout.widget_row)
+            v.setTextViewText(R.id.row, r.text)
+            v.setOnClickFillInIntent(R.id.row, Intent())
+            return v
+        }
+        override fun getLoadingView(): RemoteViews? = null
+        override fun getViewTypeCount() = 4
+        override fun getItemId(pos: Int) = pos.toLong()
+        override fun hasStableIds() = true
+    }
+}
+
+abstract class ListWidget : AppWidgetProvider() {
+    abstract val kind: String
+    abstract val title: String
+    abstract val empty: String
+    open fun emptyText(ctx: Context, s: JSONObject?): String = WidgetData.message(ctx, s, empty)
+
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        val s = WidgetData.get(ctx)
+        for (id in ids) {
+            val v = RemoteViews(ctx.packageName, R.layout.widget_list)
+            v.setTextViewText(R.id.title, title)
+            val svc = Intent(ctx, HearthListService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("kind", kind)
+            svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
+            v.setRemoteAdapter(R.id.list, svc)
+            v.setEmptyView(R.id.list, R.id.empty)
+            v.setTextViewText(R.id.empty, emptyText(ctx, s))
+            val tpl = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            v.setPendingIntentTemplate(R.id.list, tpl)
+            v.setOnClickPendingIntent(R.id.title, WidgetData.open(ctx))
+            if (kind == "today") {
+                v.setViewVisibility(R.id.days, View.VISIBLE)
+                v.setTextViewText(R.id.days, WidgetDays.label(WidgetDays.get(ctx, id)))
+                val cycle = Intent(ctx, TodayWidget::class.java).setAction(TodayWidget.CYCLE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                v.setOnClickPendingIntent(R.id.days, PendingIntent.getBroadcast(ctx, id, cycle, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            } else v.setViewVisibility(R.id.days, View.GONE)
+            if (kind == "today") {
+                v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Add")
+                v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 1, "ev-new"))
+            } else if (kind == "money" && WidgetData.fresh(s) && s!!.optJSONObject("money") != null) {
+                v.setViewVisibility(R.id.add, View.VISIBLE); v.setTextViewText(R.id.add, "+ Expense")
+                v.setOnClickPendingIntent(R.id.add, WidgetGo.pending(ctx, id * 10 + 2, "tx-out"))
+                v.setViewVisibility(R.id.add2, View.VISIBLE); v.setTextViewText(R.id.add2, "+ Income")
+                v.setOnClickPendingIntent(R.id.add2, WidgetGo.pending(ctx, id * 10 + 3, "tx-in"))
+            }
+            mgr.updateAppWidget(id, v)
+            mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
+        }
+    }
+}
+
+class TodayWidget : ListWidget() {
+    override val kind = "today"
+    override val title = "Family"
+    override val empty = "Nothing scheduled."
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == CYCLE) {
+            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+            if (id != 0) { WidgetDays.set(ctx, id, WidgetDays.next(WidgetDays.get(ctx, id))); onUpdate(ctx, AppWidgetManager.getInstance(ctx), intArrayOf(id)) }
+            return
+        }
+        super.onReceive(ctx, intent)
+    }
+
+    companion object { const val CYCLE = "org.hearth.family.widgets.CYCLE_DAYS" }
+}
+
+class MoneyWidget : ListWidget() {
+    override val kind = "money"
+    override val title = "Budget"
+    override val empty = "Add budget categories in Hearth to see them here."
+    override fun emptyText(ctx: Context, s: JSONObject?) =
+        if (WidgetData.fresh(s) && s!!.optJSONObject("money") == null) "The budget is shown to adults and admins." else WidgetData.message(ctx, s, empty)
+}
+
+class TasksWidget : ListWidget() {
+    override val kind = "tasks"
+    override val title = "Due now"
+    override val empty = "Nothing overdue or due today."
+}
+
+class GroceriesWidget : ListWidget() {
+    override val kind = "groceries"
+    override val title = "Groceries"
+    override val empty = "The list is empty."
+}
+
+/** Shown when a Family widget is added (and from "Reconfigure"): how many days to scroll through. */
+class WidgetConfigActivity : Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        val names = arrayOf("Just that day", "Today and the next 2 days", "Today and the next 4 days", "The whole week (7 days)")
+        AlertDialog.Builder(this)
+            .setTitle("How many days should the widget show?")
+            .setSingleChoiceItems(names, WidgetDays.CHOICES.indexOf(WidgetDays.get(this, id)).coerceAtLeast(0)) { d, i ->
+                WidgetDays.set(this, id, WidgetDays.CHOICES[i])
+                TodayWidget().onUpdate(this, AppWidgetManager.getInstance(this), intArrayOf(id))
+                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                d.dismiss(); finish()
+            }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+}
+
+/** Budget widget settings: which categories to scroll through (none ticked = all of them). */
+class BudgetConfigActivity : Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        val cats = WidgetData.list(WidgetData.get(this)?.optJSONObject("money")?.optJSONArray("cats"))
+        fun done() {
+            MoneyWidget().onUpdate(this, AppWidgetManager.getInstance(this), intArrayOf(id))
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); finish()
+        }
+        if (cats.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Budget widget")
+                .setMessage("Open Hearth once, with the Money page set up, and the categories will appear here. Until then the widget shows them all.")
+                .setPositiveButton("OK") { _, _ -> done() }.setOnCancelListener { finish() }.show()
+            return
+        }
+        val chosen = WidgetCats.get(this, id)
+        val ticked = BooleanArray(cats.size) { chosen.isEmpty() || chosen.contains(cats[it].optString("id")) }
+        AlertDialog.Builder(this)
+            .setTitle("Which categories should it show?")
+            .setMultiChoiceItems(Array(cats.size) { cats[it].optString("name") }, ticked) { _, i, on -> ticked[i] = on }
+            .setPositiveButton("Save") { _, _ ->
+                val picked = cats.filterIndexed { i, _ -> ticked[i] }.map { it.optString("id") }.toSet()
+                WidgetCats.set(this, id, if (picked.size == cats.size) emptySet() else picked)
+                done()
+            }
+            .setNegativeButton("Cancel") { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+}

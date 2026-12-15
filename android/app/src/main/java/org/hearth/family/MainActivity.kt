@@ -15,6 +15,20 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private var chooser: ValueCallback<Array<Uri>>? = null
+    private var pendingAction: String? = null
+
+    /** A widget's Add button asks the web app to open a new-entry screen. Waits for the page to be ready. */
+    private fun runAction(a: String?) {
+        if (a.isNullOrEmpty()) return
+        val safe = a.replace(Regex("[^a-z-]"), "")
+        web.evaluateJavascript("(function t(n){if(window.H&&H.cfg&&H.widgetAction){H.widgetAction('$safe')}else if(n<60){setTimeout(function(){t(n+1)},150)}})(0)", null)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        runAction(intent.getStringExtra("hearth_action"))
+    }
 
     /** The web app sends a snapshot of today's data for the home-screen widgets. Only the phone app has widgets. */
     inner class Widgets {
@@ -70,6 +84,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Widgets(), "HearthWidgets")
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean = r.url.scheme != "file"
+            override fun onPageFinished(v: WebView, url: String) { pendingAction?.let { runAction(it); pendingAction = null } }
         }
         web.webChromeClient = object : WebChromeClient() {
             // The web app asks "Are you sure?" before deleting things; a WebView needs these handlers to show real dialogs.
@@ -90,6 +105,7 @@ class MainActivity : Activity() {
         }
         if (BuildConfig.TV) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         web.requestFocus()
+        pendingAction = intent.getStringExtra("hearth_action")
         web.loadUrl(BuildConfig.START)
     }
 

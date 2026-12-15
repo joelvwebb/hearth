@@ -96,3 +96,10 @@ For automatic release builds on GitHub, see [CONTRIBUTING.md](../CONTRIBUTING.md
 
 - The apps are a web view, so a change to the web app needs a rebuilt app to reach them.
 - Both apps pin the server address you enter. Change it under Household → Server address.
+
+## Widget settings
+
+- **Family** (the schedule widget) scrolls. When you add it, pick how many days it shows: just that day, the next 3, 5 or 7. Tap the day chip in its header to cycle through them, and tap **+ Add** to jump straight to a new event.
+- **Budget** scrolls through your spending categories with progress bars (red when over). When you add it, tick which categories to show; none ticked means all. Tap **+ Expense** or **+ Income** to jump straight to the entry screen.
+- **Next up** has an **+ Add** button too.
+- To change a setting later, long-press the widget and choose Reconfigure (Android 12 and newer), or remove it and add it again.

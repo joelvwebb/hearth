@@ -56,13 +56,24 @@ function applyRole(root) {
 function widgetSnapshot() {
   const t = H.today();
   if (!H.cfg.setup) return { day: t, empty: true };
-  const money = H.canSeeMoney() ? (() => { const [f, to] = H.monthRange(t), tx = H.list('transactions').filter(x => x.date >= f && x.date <= to), i = tx.filter(x => x.type === 'in').reduce((a, x) => a + x.amount, 0), o = tx.filter(x => x.type === 'out').reduce((a, x) => a + x.amount, 0); return { left: H.money(i - o, 1), in: H.money(i, 1), out: H.money(o, 1) }; })() : null;
+  const money = H.canSeeMoney() ? (() => { const [f, to] = H.monthRange(t), tx = H.list('transactions').filter(x => x.date >= f && x.date <= to), i = tx.filter(x => x.type === 'in').reduce((a, x) => a + x.amount, 0), o = tx.filter(x => x.type === 'out').reduce((a, x) => a + x.amount, 0); const cats = H.list('categories').filter(c => c.type === 'out').map(c => { const sp = tx.filter(x => x.type === 'out' && x.cat === c.id).reduce((a, x) => a + x.amount, 0), lim = H.catPlanned(c, 'month'); return { id: c.id, name: c.name, spent: H.money(sp, 1), plan: lim ? H.money(lim, 1) : '', pct: lim ? Math.round(sp / lim * 100) : 0, over: !!lim && sp > lim, left: lim ? (sp > lim ? H.money(sp - lim, 1) + ' over' : H.money(lim - sp, 1) + ' left') : '' }; }); return { left: H.money(i - o, 1), in: H.money(i, 1), out: H.money(o, 1), neg: i - o < 0, cats }; })() : null;
   const dinner = H.list('meals').find(m => m.date === t);
-  return { day: t, money, dinner: dinner ? dinner.text : '',
+  const evOf = o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; };
+  const days = Array.from({ length: 7 }, (_, i) => { const d = H.addDaysS(t, i); return { date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : H.fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }), events: H.occ(d, d).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 20).map(evOf) }; });
+  return { day: t, money, dinner: dinner ? dinner.text : '', days,
     events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
-    tasks: H.list('tasks').filter(x => !x.done && x.due && x.due <= t).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 8).map(x => ({ title: x.title, late: x.due < t, c: H.color(x.memberId) })),
-    groceries: H.list('groceries').filter(x => !x.done).slice(0, 10).map(x => ({ name: x.name, qty: x.qty })) };
+    tasks: H.list('tasks').filter(x => !x.done && x.due && x.due <= t).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 25).map(x => ({ title: x.title, late: x.due < t, c: H.color(x.memberId) })),
+    groceries: H.list('groceries').filter(x => !x.done).slice(0, 40).map(x => ({ name: x.name, qty: x.qty })) };
 }
+/** Called by the Android widgets' Add buttons (through MainActivity) to jump straight to a new-entry screen. */
+H.widgetAction = name => {
+  if (!H.cfg.setup) return false;
+  const map = { 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
+  if (!map[name]) return false;
+  if (name !== 'ev-new' && !H.canSeeMoney()) return false;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  map[name](); return true;
+};
 let widgetTimer;
 const pushWidgets = () => { if (!window.HearthWidgets) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try { HearthWidgets.snapshot(JSON.stringify(widgetSnapshot())); } catch {} }, 1500); };
 H.render = src => { if (src === 'remote' && document.querySelector('dialog[open]')) return; draw(); pushWidgets(); };
