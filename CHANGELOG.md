@@ -30,3 +30,11 @@ First public release.
 
 [Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/joelvwebb/hearth/releases/tag/v1.0.0
+
+## Unreleased
+- Meals: a weekly breakfast, lunch and dinner planner and a recipe box with photos. Send a recipe's or a whole week's ingredients to Groceries.
+- Photos and files can be attached to events, tasks, projects, goals and recipes. Files are stored encrypted on your server, photos are shrunk before upload.
+- Birthdays on each person, plus anniversaries, trips and other special days, shown as countdown cards with a confetti celebration on the day (web, TV, Pi board).
+- Local weather on Today and the TV (Open-Meteo, only the town's coordinates are sent).
+- TV: weather backdrop (rain, snow, clear night), a live "happening now" highlight, and a footer that rotates countdowns, dinner, the forecast and groceries.
+- Tasks can be assigned to more than one person.

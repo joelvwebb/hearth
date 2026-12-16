@@ -16,13 +16,14 @@ const IC = {
   more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="m15 5-7 7 7 7"/>', right:'<path d="m9 5 7 7-7 7"/>',
   sync:'<path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4m2 2v-3h-3"/>',
+  meals:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4M17 3c-2 1.5-3 4-3 7 0 1.7 1 3 3 3v8"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', play:'<path d="M7 5v14l12-7z"/>', stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 H.ico = ico;
 H.logo = () => '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M10 10h44a4 4 0 0 1 0 8H10a4 4 0 0 1 0-8zM8 50h48a3 3 0 0 1 0 6H8a3 3 0 0 1 0-6z"/><path fill="currentColor" fill-rule="evenodd" d="M14 18h36v32H14zM22 50V37.5a10 10 0 0 1 20 0V50z"/><path fill="#8E8E9A" fill-opacity=".42" d="M14 23.2h8v.7h-8zM42 23.2h8v.7h-8zM14 28.6h8v.7h-8zM42 28.6h8v.7h-8zM14 34h8v.7h-8zM42 34h8v.7h-8zM14 39.4h8v.7h-8zM42 39.4h8v.7h-8zM14 44.8h8v.7h-8zM42 44.8h8v.7h-8zM18 18.7v4.7h.7v-4.7zM46 18.7v4.7h.7v-4.7zM16.4 24.599999999999998v4.7h.7v-4.7zM47.6 24.599999999999998v4.7h.7v-4.7zM18 30.0v4.7h.7v-4.7zM46 30.0v4.7h.7v-4.7zM16.4 35.400000000000006v4.7h.7v-4.7zM47.6 35.400000000000006v4.7h.7v-4.7zM18 40.800000000000004v4.7h.7v-4.7zM46 40.800000000000004v4.7h.7v-4.7zM16.4 46.2v3.8h.7v-3.8zM47.6 46.2v3.8h.7v-3.8z"/><path fill="#17171A" d="M22 50V37.5a10 10 0 0 1 20 0V50z"/><path fill="#FF8A3D" d="M25.4 38.6C25.6 41.7 27.6 42.9 27.6 45.3C27.6 47.4 26.5 48.6 25 48.6C23.5 48.6 22.8 47.4 22.8 45.9C22.8 43.7 25 41.9 25.4 38.6Z"/><path fill="#FF8A3D" d="M 38.6 38.6 C 38.4 41.7 36.4 42.9 36.4 45.3 C 36.4 47.4 37.5 48.6 39 48.6 C 40.5 48.6 41.2 47.4 41.2 45.9 C 41.2 43.7 39 41.9 38.6 38.6 Z"/><path fill="#FF8A3D" d="M32 30C33.2 35 37.6 37.4 37.6 43.2C37.6 46.8 35.3 48.6 32 48.6C28.7 48.6 26.4 46.8 26.4 43.2C26.4 40.2 28.2 38.4 29.6 36.6C29.9 38.2 30.5 39.1 31.3 39.6C30.9 36 31 33 32 30Z"/><path fill="#FFD166" d="M32 38.5C32.7 41.2 35 42.6 35 45.6C35 47.5 33.7 48.6 32 48.6C30.3 48.6 29 47.5 29 45.6C29 44.2 29.8 43.3 30.6 42.4C30.8 43.3 31.2 43.7 31.6 43.9C31.4 42 31.5 40.3 32 38.5Z"/><path fill="#7A4A2B" d="M25.57 44.50L38.87 46.13A1.8 1.8 0 0 1 38.43 49.70L25.13 48.07A1.8 1.8 0 0 1 25.57 44.50Z"/><path fill="#A5683A" d="M25.13 47.33L38.43 45.70A1.8 1.8 0 0 1 38.87 49.27L25.57 50.90A1.8 1.8 0 0 1 25.13 47.33Z"/></svg>';
 
-H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
+H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['meals','Meals'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
 
 const who = id => { const m = H.member(id); return m ? `<span class="who" style="--c:${m.color}">${e(m.name)}</span>` : ''; };
 const whos = ids => (ids || []).map(who).join(' ');
@@ -57,7 +58,7 @@ V.today = () => {
   const tx = H.list('transactions').filter(x => x.date >= mf && x.date <= mt);
   const spent = tx.filter(x => x.type === 'out').reduce((a, x) => a + x.amount, 0), earned = tx.filter(x => x.type === 'in').reduce((a, x) => a + x.amount, 0);
   const limit = H.list('categories').filter(c => c.type === 'out').reduce((a, c) => a + H.catPlanned(c, 'month'), 0);
-  const dinner = H.list('meals').find(m => m.date === t);
+  const dinner = H.mealOn(t);
   const hr = new Date().getHours(), hello = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   const lanes = ms.map(m => {
     const mine = occ.filter(o => H.hasMember(o.ev, m.id)), total = mine.reduce((a, o) => a + o.min, 0);
@@ -65,7 +66,7 @@ V.today = () => {
       <div class="list">${mine.map(o => `<div class="item" style="padding:7px 0"><span class="muted small num" style="width:128px;flex:none">${whenRange(o)}</span><button class="btn ghost" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="ev-edit" data-id="${o.id}" data-kind="${o.kind}" data-date="${o.date}">${e(o.ev.title)}</button></div>`).join('') || '<p class="muted small">Free day.</p>'}</div></section>`;
   }).join('');
   return head(`${hello}`, `${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}${H.cfg.name ? ' · ' + e(H.cfg.name) : ''}${H.obs && H.obs(t).length ? '<br><span class="obsline">' + H.obs(t).map(o => e(o.name)).join(' · ') + '</span>' : ''}`, btn('ev-new', ico('plus') + 'Add to calendar', 'primary', `data-date="${t}"`)) +
-    `<div class="grid g3">${lanes}</div>
+    `${H.X.weatherBlock(true) ? `<div class="wxrow">${H.X.weatherBlock(true)}</div>` : ''}${H.X.strip(4)}<div class="grid g3">${lanes}</div>
     <div class="grid g2 sect">
       <section class="panel"><header><h2>Time at risk</h2>${btn('go', 'See hours', 'ghost sm', 'data-v="hours"')}</header>
         ${risks.length ? risks.map(({ n, s }) => `<div class="item"><div class="grow"><div>${who(n.memberId)} <strong>${e(n.title)}</strong></div><div class="muted small">${s.state === 'tight' ? `Needs ${H.dur(s.short)} more and only ${H.dur(s.open)} is open` : `${H.dur(s.short)} still to schedule, ${H.dur(s.open)} open`}</div></div><span class="pill ${s.state === 'tight' ? 'bad' : 'warn'}">${s.state === 'tight' ? 'Not enough time' : 'Needs a slot'}</span></div>`).join('') : '<p class="muted">Every time need has enough scheduled.</p>'}</section>
@@ -75,7 +76,7 @@ V.today = () => {
         <div class="row" style="gap:24px"><div class="stat"><div class="muted small">In</div><div class="v good num">${H.money(earned, 1)}</div></div><div class="stat"><div class="muted small">Out</div><div class="v num">${H.money(spent, 1)}</div></div></div>
         ${limit ? `<div style="margin-top:14px">${bar(spent / limit * 100, '', spent > limit)}<p class="muted small" style="margin-top:6px">${H.money(Math.abs(limit - spent), 1)} ${spent > limit ? 'over' : 'left'} of ${H.money(limit, 1)} planned</p></div>` : ''}</section>` : ''}
       <section class="panel"><header><h2>Dinner tonight</h2>${btn('go', 'Groceries', 'ghost sm', 'data-v="groceries"')}</header>
-        <p style="font-size:1.2rem">${dinner && dinner.text ? e(dinner.text) : '<span class="muted">Not planned yet.</span>'}</p></section>
+        <p style="font-size:1.2rem">${dinner && H.mealText(dinner) ? e(H.mealText(dinner)) : '<span class="muted">Not planned yet.</span>'}</p></section>
     </div>`;
 };
 
@@ -181,7 +182,7 @@ V.hours = () => {
 /* ================= Tasks ================= */
 function taskRow(t) {
   const proj = t.projectId && H.get('projects', t.projectId);
-  return `<div class="item ${t.done ? 'done' : ''}"><input type="checkbox" class="check" data-act="task-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="grow"><button class="btn ghost t" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="task-edit" data-id="${t.id}">${e(t.title)}</button><div class="muted small">${H.taskWho(t).map(who).join(' ')}${H.taskWho(t).length ? ' ' : ''}${t.due ? dueLabel(t.due, t.done) : ''}${t.repeat ? ` · repeats ${t.repeat}` : ''}${proj ? ` · ${e(proj.title)}` : ''}</div></div></div>`;
+  return `<div class="item ${t.done ? 'done' : ''}"><input type="checkbox" class="check" data-act="task-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="grow"><button class="btn ghost t" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="task-edit" data-id="${t.id}">${e(t.title)}</button><div class="muted small">${H.taskWho(t).map(who).join(' ')}${H.taskWho(t).length ? ' ' : ''}${t.due ? dueLabel(t.due, t.done) : ''}${t.repeat ? ` · repeats ${t.repeat}` : ''}${proj ? ` · ${e(proj.title)}` : ''}${H.filesOf(t.id).length ? ` · 📎 ${H.filesOf(t.id).length}` : ''}</div></div></div>`;
 }
 V.tasks = () => {
   const f = H.ui.taskFilter, all = H.list('tasks').filter(t => !f || H.taskWho(t).includes(f)), t0 = H.today(), wk = H.addDaysS(t0, 7);
@@ -236,7 +237,7 @@ V.groceries = () => {
   return head('Groceries', `${plural(open.length, 'item')} to buy${est ? ', about ' + H.money(est) : ''}`, picked.length ? btn('trip-finish', `Finish trip (${picked.length})`, 'primary') : '') +
     `<div class="grid g2"><div class="stack"><form data-form="grocery" class="panel"><div class="row" style="align-items:end"><label class="f" style="flex:3 1 160px"><span>Item</span><input type="text" name="name" required placeholder="Oat milk"></label><label class="f" style="flex:0 1 70px"><span>Qty</span><input type="number" name="qty" min="1" value="1"></label><label class="f"><span>Aisle</span><select name="aisle">${H.AISLES.map(a => `<option>${a}</option>`).join('')}</select></label><label class="f" style="flex:0 1 90px"><span>Price</span><input type="number" name="price" step="0.01" min="0" placeholder="0.00"></label><div style="flex:0 0 auto">${btn('', 'Add', 'primary', 'type="submit"')}</div></div></form>
       ${group.map(([a, l]) => `<section class="panel"><header><h3>${a}</h3></header>${l.map(i => `<div class="item ${i.done ? 'done' : ''}"><input type="checkbox" class="check" data-act="g-toggle" data-id="${i.id}" ${i.done ? 'checked' : ''} aria-label="In the cart"><div class="grow t">${e(i.name)}${+i.qty > 1 ? ` <span class="muted">×${i.qty}</span>` : ''}</div>${+i.price ? `<span class="muted num small">${H.money(i.price * (i.qty || 1))}</span>` : ''}${btn('g-del', ico('trash'), 'icon ghost', `data-id="${i.id}" aria-label="Remove"`)}</div>`).join('')}</section>`).join('') || '<div class="empty">The list is empty.</div>'}</div>
-    <section class="panel"><header><h2>Dinners this week</h2></header>${days.map(d => { const m = H.list('meals').find(x => x.date === d); return `<label class="item" style="display:flex"><span style="width:84px;flex:none" class="${d === t0 ? '' : 'muted'}"><strong>${H.fmtDate(d, { weekday:'short' })}</strong> <span class="small">${H.pd(d).getDate()}</span></span><input type="text" data-change="meal" data-date="${d}" value="${e(m ? m.text : '')}" placeholder="Nothing planned" aria-label="Dinner on ${d}"></label>`; }).join('')}</section></div>`;
+    <section class="panel"><header><h2>Dinners this week</h2></header>${days.map(d => { const m = H.mealOn(d); return `<label class="item" style="display:flex"><span style="width:84px;flex:none" class="${d === t0 ? '' : 'muted'}"><strong>${H.fmtDate(d, { weekday:'short' })}</strong> <span class="small">${H.pd(d).getDate()}</span></span><input type="text" data-change="meal" data-date="${d}" value="${e(H.mealText(m))}" placeholder="Nothing planned" aria-label="Dinner on ${d}"></label>`; }).join('')}</section></div>`;
 };
 
 /* ================= Goals & projects ================= */
@@ -284,7 +285,8 @@ V.household = () => {
   const needUrl = location.protocol === 'file:' || location.protocol === 'capacitor:';
   return head('Household', e(c.name || 'Your family')) +
     `<div class="grid g2"><section class="panel"><header><div><h2>Family members</h2><p class="muted small">Everyone who gets a color on the calendar, including kids without a login.</p></div>${btn('member-new', ico('plus') + 'Add', 'sm')}</header>
-      ${ms.map(m => `<div class="item"><div class="grow">${who(m.id)} <span class="muted small">· ${m.role === 'kid' ? 'Kid' : 'Adult'}</span></div>${btn('member-edit', 'Edit', 'sm ghost', `data-id="${m.id}"`)}</div>`).join('') || '<p class="muted">No one yet.</p>'}</section>
+      ${ms.map(m => `<div class="item"><div class="grow">${who(m.id)} <span class="muted small">· ${m.role === 'kid' ? 'Kid' : 'Adult'}${m.birthday ? ' · 🎂 ' + H.fmtDate(m.birthday, { month:'short', day:'numeric' }) : ''}</span></div>${btn('member-edit', 'Edit', 'sm ghost', `data-id="${m.id}"`)}</div>`).join('') || '<p class="muted">No one yet.</p>'}</section>
+    ${H.X.panel()}${H.X.weatherPanel()}
     <section class="panel"><header><h2>Shared household</h2></header>
       ${!c.token ? `<p class="muted">Sign in to share this household between phones and computers. Passwords are stored only as salted hashes, and household data is encrypted on the server.</p><div class="tools" style="margin-top:12px">${btn('account-open', 'Sign in or create an account', 'primary')}</div>`
       : `<p class="small">Signed in as <strong>${e(c.user.name)}</strong> <span class="muted">${e(c.user.email)} · ${H.ROLE_LABEL[H.role()]}</span></p>
@@ -318,7 +320,7 @@ const notifyPanel = () => {
     ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
       <div><div class="muted small" style="margin-bottom:6px">Remind me before an event</div><div class="seg">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button data-act="notify-lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div></div></div>` : ''}</section>`;
 };
-V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['tasks','groceries','goals','chat','ideas','household'].map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
+V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['tasks','groceries','meals','goals','chat','ideas','household'].map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
 
 /* ================= Chat ================= */
 const when = u => { const d = new Date(u), same = H.ymd(d) === H.today(); return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };
@@ -348,20 +350,31 @@ V.ideas = () => {
 V.tv = () => {
   const t = H.today(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), ms = H.list('members'), week = P.tvWeek;
   const clock = now.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
-  const dinner = H.list('meals').find(m => m.date === t);
+  const dinner = H.mealOn(t);
   let body;
   if (!week) {
     const occ = H.occ(t, t);
     body = `<div class="tvgrid" style="--n:${Math.max(1, Math.min(ms.length, 6))}">${ms.map(m => {
       const mine = occ.filter(o => H.hasMember(o.ev, m.id)), tasks = H.list('tasks').filter(x => !x.done && H.taskWho(x).includes(m.id) && x.due && x.due <= t);
-      return `<section class="tvcol" style="--c:${m.color}"><h2>${e(m.name)}</h2>${mine.map(o => `<div class="tvev ${!o.ev.allDay && H.mins(o.ev.start) + o.min < nowMin ? 'past' : ''}"><span>${whenRange(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Nothing scheduled</p>'}${tasks.length ? `<h3>To do</h3>${tasks.map(x => `<div class="tvev"><span>${x.due < t ? 'Late' : 'Today'}</span>${e(x.title)}</div>`).join('')}` : ''}</section>`;
+      const nextId = (mine.find(o => !o.ev.allDay && H.mins(o.ev.start) > nowMin) || { ev: {} }).ev.id, party = H.specials().some(s => s.days === 0 && s.mid === m.id);
+      const evHtml = o => { const st = H.mins(o.ev.start), en = st + o.min, live = !o.ev.allDay && st <= nowMin && nowMin < en, past = !o.ev.allDay && en <= nowMin, soon = !!nextId && o.ev.id === nextId && st - nowMin <= 90;
+        return `<div class="tvev ${past ? 'past' : ''} ${live ? 'now' : ''} ${soon ? 'soon' : ''}"><span>${live ? 'Now · ' : ''}${whenRange(o)}${soon ? ` · in ${H.dur(st - nowMin)}` : ''}</span>${e(o.ev.title)}${live ? `<i class="tvprog" style="--p:${Math.round((nowMin - st) / Math.max(1, o.min) * 100)}%"></i>` : ''}</div>`; };
+      return `<section class="tvcol ${party ? 'party' : ''}" style="--c:${m.color}"><h2>${party ? '🎂 ' : ''}${e(m.name)}</h2>${mine.map(evHtml).join('') || '<p class="tvmute">Nothing scheduled</p>'}${tasks.length ? `<h3>To do</h3>${tasks.map(x => `<div class="tvev"><span>${x.due < t ? 'Late' : 'Today'}</span>${e(x.title)}</div>`).join('')}` : ''}</section>`;
     }).join('')}</div>`;
   } else {
     const days = Array.from({ length:7 }, (_, i) => H.addDaysS(t, i)), occ = H.occ(days[0], days[6]);
-    body = `<div class="tvgrid" style="--n:7">${days.map(d => `<section class="tvcol day"><h2>${d === t ? 'Today' : H.fmtDate(d, { weekday:'short' })} <small>${H.pd(d).getDate()}</small></h2>${occ.filter(o => o.date === d).map(o => `<div class="tvev" style="--c:${H.color((o.ev.members || [])[0])}"><span>${whenRange(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Free</p>'}${(H.list('meals').find(m => m.date === d) || {}).text ? `<h3>Dinner</h3><div class="tvev">${e(H.list('meals').find(m => m.date === d).text)}</div>` : ''}</section>`).join('')}</div>`;
+    body = `<div class="tvgrid" style="--n:7">${days.map(d => `<section class="tvcol day"><h2>${d === t ? 'Today' : H.fmtDate(d, { weekday:'short' })} <small>${H.pd(d).getDate()}</small></h2>${occ.filter(o => o.date === d).map(o => `<div class="tvev" style="--c:${H.color((o.ev.members || [])[0])}"><span>${whenRange(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Free</p>'}${H.mealText(H.mealOn(d)) ? `<h3>Dinner</h3><div class="tvev">${e(H.mealText(H.mealOn(d)))}</div>` : ''}</section>`).join('')}</div>`;
   }
-  return `<div class="tvboard"><header class="tvh"><div><div class="tvclock">${clock}</div><div class="tvdate">${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}</div>${H.obs && H.obs(t).length ? `<div class="tvobs">${H.obs(t).slice(0, 2).map(o => e(o.name)).join(' · ')}</div>` : ''}</div><button class="btn tvmb" data-act="tv-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="${!!H.ui.tvMenu}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${H.ui.tvMenu ? `<div class="tvmenu tools" role="menu">${btn('tv-mode', week ? 'Show today' : 'Show the week', 'primary')}${btn('tv-refresh', 'Refresh', 'ghost')}${btn('tv-theme', 'Theme: ' + ({ dark:'Dark', light:'Light', auto:'Auto' }[P.theme] || 'Dark'), 'ghost')}${btn('tv-idle', 'Dim after: ' + (+P.tvIdle ? P.tvIdle + ' min' : 'Off'), 'ghost')}${window.HearthNative && HearthNative.openScreensaverSettings ? btn('tv-saver', 'TV screen saver', 'ghost') : ''}${btn('signout', 'Sign out', 'ghost')}</div>` : ''}</header>${body}<footer class="tvf">${!week && dinner && dinner.text ? `Dinner tonight: <strong>${e(dinner.text)}</strong>` : ''}</footer></div>`;
+  const party = H.specials().filter(x => x.days === 0), sp = H.specials().filter(x => x.days > 0 && x.days <= 60).slice(0, 3), wxk = H.X.weatherKind(), wxb = H.X.weatherBlock('tv');
+  const slides = [];
+  if (sp.length) slides.push(`<div class="tvs cdrow">${sp.map(x => H.X.card(x, true)).join('')}</div>`);
+  if (!week && dinner && H.mealText(dinner)) slides.push(`<div class="tvs"><span class="tvk">Dinner tonight</span><strong class="tvbig">${e(H.mealText(dinner))}</strong></div>`);
+  const fc = H.X.forecast(); if (fc) slides.push(`<div class="tvs"><span class="tvk">Forecast</span>${fc}</div>`);
+  const gro = H.list('groceries').filter(g => !g.done).length; if (gro) slides.push(`<div class="tvs"><span class="tvk">Groceries</span><strong class="tvbig">${plural(gro, 'item')} to buy</strong></div>`);
+  const si = (H.ui.tvSlide || 0) % Math.max(1, slides.length);
+  return `<div class="tvboard" data-wx="${wxk}"><div class="wxfx" aria-hidden="true"></div><header class="tvh"><div><div class="tvclock">${clock}</div><div class="tvdate">${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}</div>${H.obs && H.obs(t).length ? `<div class="tvobs">${H.obs(t).slice(0, 2).map(o => e(o.name)).join(' · ')}</div>` : ''}</div>${wxb ? `<div class="tvwx">${wxb}</div>` : ''}<button class="btn tvmb" data-act="tv-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="${!!H.ui.tvMenu}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${H.ui.tvMenu ? `<div class="tvmenu tools" role="menu">${btn('tv-mode', week ? 'Show today' : 'Show the week', 'primary')}${btn('tv-refresh', 'Refresh', 'ghost')}${btn('tv-theme', 'Theme: ' + ({ dark:'Dark', light:'Light', auto:'Auto' }[P.theme] || 'Dark'), 'ghost')}${btn('tv-idle', 'Dim after: ' + (+P.tvIdle ? P.tvIdle + ' min' : 'Off'), 'ghost')}${window.HearthNative && HearthNative.openScreensaverSettings ? btn('tv-saver', 'TV screen saver', 'ghost') : ''}${btn('signout', 'Sign out', 'ghost')}</div>` : ''}</header>${party.length ? `<div class="tvparty" role="status">${party.map(x => `<span>${x.emoji}</span> ${x.kind === 'birthday' ? `Happy birthday, ${e(x.name)}!${x.age ? ` Turning ${x.age} today` : ''}` : e(x.title)} <span>${x.emoji}</span>`).join(' &nbsp; ')}</div>` : ''}${body}<footer class="tvf" data-n="${slides.length}">${slides.map((x, i) => x.replace('class="tvs', `class="tvs${i === si ? ' on' : ''}`)).join('')}</footer></div>`;
 };
 
 H.taskRow = taskRow;
+H.vh = { head, btn, who, bar, plural };
 })();

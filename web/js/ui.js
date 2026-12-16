@@ -32,19 +32,19 @@ function draw() {
   if (!H.cfg.setup || (H.tv && !H.cfg.token)) { app.innerHTML = onboarding(); app.style.display = 'block'; lastView = ''; return; }
   app.style.display = '';
   H.autoPost();   // log planned income and bills whose day has come (safe to repeat: ids are fixed per item and day)
-  if (H.tv) { app.style.display = 'block'; app.innerHTML = H.V.tv(); lastView = 'tv'; return; }
+  if (H.tv) { app.style.display = 'block'; app.innerHTML = H.V.tv(); lastView = 'tv'; H.X.hydrate(app); H.X.after(); H.X.tvTick && H.X.tvTick(app); return; }
   let view = H.V[P.view] ? P.view : 'today';
   if (view === 'money' && !H.canSeeMoney()) view = 'today';
   const money = H.canSeeMoney(), unread = H.unreadChat(), badge = n => n ? `<span class="badge">${n}</span>` : '';
   const side = H.NAV.filter(([k]) => k !== 'money' || money).map(([k, l]) => `<a data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'chat' ? badge(unread) : ''}</a>`).join('');
-  const moreSet = ['groceries', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['tasks'] : []), cur = moreSet.includes(view) ? 'more' : view;
+  const moreSet = ['groceries', 'meals', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['tasks'] : []), cur = moreSet.includes(view) ? 'more' : view;
   const tabs = [['today','Today'],['calendar','Calendar'],['hours','Hours'],money ? ['money','Money'] : ['tasks','Tasks'],['more','More']].map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
   app.innerHTML = `<nav class="side" aria-label="Main"><div class="brand">${H.logo()}<div>Hearth<small>${e(H.cfg.name || 'Your household')}</small></div></div><div class="nav">${side}</div><div class="grow"></div>
     <div class="syncdot" id="syncdot"></div><a class="btn ghost" data-act="theme-cycle" style="justify-content:flex-start" role="button" tabindex="0">${ico('hours')}Theme: ${P.theme}</a></nav>
     <main id="main">${H.V[view]()}</main><nav class="tabbar" aria-label="Main">${tabs}</nav>`;
   lastView = view; H.syncStatus();
   if (H.REPORTS[view] && (view !== 'money' || money)) { const tl = $('#main .head .tools') || (() => { const hd = $('#main .head'); const d = document.createElement('div'); d.className = 'tools'; hd && hd.append(d); return d; })(); tl.insertAdjacentHTML('afterbegin', `<button class="btn" data-act="report" data-s="${view}">Report</button>`); }
-  applyRole(app);
+  applyRole(app); H.X.hydrate(app); H.X.after();
   if (view === 'chat') { P.chatSeen = Date.now(); H.savePrefs(); app.querySelectorAll('.badge').forEach(b => b.remove()); const lg = $('#chatlog'); if (lg) lg.scrollTop = lg.scrollHeight; }
   if (keep) { const i = $(`form[data-form=${keep.f}] [name=${keep.n}]`); if (i) { i.value = keep.v; i.focus(); } }
   else if (focusSel && same) { const f = $(focusSel, app); if (f && !f.disabled) f.focus({ preventScroll: true }); }
@@ -68,12 +68,12 @@ function widgetSnapshot() {
   const t = H.today();
   if (!H.cfg.setup) return { day: t, empty: true };
   const money = H.canSeeMoney() ? (() => { const [f, to] = H.monthRange(t), tx = H.list('transactions').filter(x => x.date >= f && x.date <= to), i = tx.filter(x => x.type === 'in').reduce((a, x) => a + x.amount, 0), o = tx.filter(x => x.type === 'out').reduce((a, x) => a + x.amount, 0); const cats = H.list('categories').filter(c => c.type === 'out').map(c => { const sp = tx.filter(x => x.type === 'out' && x.cat === c.id).reduce((a, x) => a + x.amount, 0), lim = H.catPlanned(c, 'month'); return { id: c.id, name: c.name, spent: H.money(sp, 1), plan: lim ? H.money(lim, 1) : '', pct: lim ? Math.round(sp / lim * 100) : 0, over: !!lim && sp > lim, left: lim ? (sp > lim ? H.money(sp - lim, 1) + ' over' : H.money(lim - sp, 1) + ' left') : '' }; }); return { left: H.money(i - o, 1), in: H.money(i, 1), out: H.money(o, 1), neg: i - o < 0, cats }; })() : null;
-  const dinner = H.list('meals').find(m => m.date === t);
+  const dinner = H.mealOn(t);
   const evOf = o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; };
   const days = Array.from({ length: 7 }, (_, i) => { const d = H.addDaysS(t, i); return { date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : H.fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }), events: H.occ(d, d).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 20).map(evOf) }; });
   const calFrom = H.ymd(new Date(H.pd(t).getFullYear(), H.pd(t).getMonth() - 1, 1)), calTo = H.ymd(new Date(H.pd(t).getFullYear(), H.pd(t).getMonth() + 5, 0)), cal = {};
   for (const o of H.occ(calFrom, calTo)) { const c = (o.ev.members || []).map(H.color).filter(Boolean), list = cal[o.date] || (cal[o.date] = []); for (const col of (c.length ? c : ['#64748B'])) if (!list.includes(col) && list.length < 4) list.push(col); }
-  return { day: t, money, dinner: dinner ? dinner.text : '', days, cal, members: H.list('members').map(m => ({ id: m.id, name: m.name, color: m.color })),
+  return { day: t, money, dinner: dinner ? H.mealText(dinner) : '', days, cal, members: H.list('members').map(m => ({ id: m.id, name: m.name, color: m.color })),
     events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
     projects: H.list('projects').map(p => { const ts = H.list('tasks').filter(x => x.projectId === p.id), d = ts.filter(x => x.done).length; return { mid: p.memberId || '', title: p.title, done: d, total: ts.length, pct: ts.length ? Math.round(d / ts.length * 100) : 0, over: !!p.due && p.due < t, due: p.due ? H.fmtDate(p.due, { month: 'short', day: 'numeric' }) : '', who: (H.member(p.memberId) || {}).name || '' }; }).filter(p => !p.total || p.done < p.total).slice(0, 15),
     tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ id: x.id, mid: H.taskWho(x)[0] || '', mids: H.taskWho(x), dd: x.due || '', title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(H.taskWho(x)[0]), who: H.taskWho(x).map(i => H.member(i).name).join(', ') })),
@@ -171,8 +171,8 @@ function wireComments(d, ev) {
 function eventDialog(ev, date, preset = {}) {
   const isNew = !ev;
   if (ev && !H.allowed('ev-save')) {   // kids and display accounts can read an event and join the discussion
-    const d = modal({ title: e(ev.title), noSave: true, sub: `${H.fmtDate(date, { weekday:'long', month:'long', day:'numeric' })} · ${ev.allDay ? 'All day' : H.t12(H.mins(ev.start)) + ' – ' + H.t12(H.mins(ev.end))}`, body: `<div class="chips">${(ev.members || []).map(id => `<span class="who" style="--c:${H.color(id)}">${e((H.member(id) || {}).name)}</span>`).join('')}</div>${ev.note ? `<p>${multi(ev.note)}</p>` : ''}${commentsBlock}` });
-    return wireComments(d, ev);
+    const d = modal({ title: e(ev.title), noSave: true, sub: `${H.fmtDate(date, { weekday:'long', month:'long', day:'numeric' })} · ${ev.allDay ? 'All day' : H.t12(H.mins(ev.start)) + ' – ' + H.t12(H.mins(ev.end))}`, body: `<div class="chips">${(ev.members || []).map(id => `<span class="who" style="--c:${H.color(id)}">${e((H.member(id) || {}).name)}</span>`).join('')}</div>${ev.note ? `<p>${multi(ev.note)}</p>` : ''}${H.X.fileList(ev.id)}${commentsBlock}` });
+    H.X.hydrate(d); return wireComments(d, ev);
   } ev = ev || Object.assign({ title:'', members:[], date, start:'09:00', end:'10:00', kind:'other', repeat:'none', days:[], until:'', jobId:'', needId:'', income:'', expense:'', cat:'', note:'' }, preset);
   const ms = H.list('members'), days = H.repeatDays(ev);
   const d = modal({ title: isNew ? 'Add to calendar' : 'Edit event', save: isNew ? 'Add' : 'Save changes',
@@ -185,7 +185,7 @@ function eventDialog(ev, date, preset = {}) {
       <div data-until ${ev.repeat && ev.repeat !== 'none' ? '' : 'hidden'}>${field('Repeats until (optional)', `<input type="date" name="until" value="${ev.until || ''}">`)}</div>
       <div class="row">${field('Job', `<select name="jobId"><option value="">None</option>${opts(H.list('jobs').map(j => [j.id, j.name]), ev.jobId)}</select>`)}${field('Counts toward a time need', `<select name="needId"><option value="">None</option>${opts(H.list('needs').map(n => [n.id, n.title]), ev.needId)}</select>`)}</div>
       <div class="row">${field('Pay for each time', `<input type="number" name="income" min="0" step="0.01" value="${e(ev.income)}" placeholder="Auto from job rate">`)}${field('Cost each time', `<input type="number" name="expense" min="0" step="0.01" value="${e(ev.expense)}" placeholder="0.00">`)}${field('Budget category', `<select name="cat">${opts(cats(), ev.cat)}</select>`)}</div>
-      ${field('Notes', `<textarea name="note">${e(ev.note)}</textarea>`)}${isNew ? '' : commentsBlock}`,
+      ${field('Notes', `<textarea name="note">${e(ev.note)}</textarea>`)}${H.X.filesField(ev.id || '')}${isNew ? '' : commentsBlock}`,
     buttons: isNew ? [] : [
       { label:'Delete', cls:'danger ghost', fn: () => { if (ev.repeat !== 'none' && !confirm('Delete every occurrence of this event?')) return false; H.del('events', ev.id); } },
       ...(ev.repeat !== 'none' ? [{ label:'Skip this day', cls:'ghost', fn: () => { ev.skip = (ev.skip || []).concat(date); H.put('events', ev); } }] : []),
@@ -196,9 +196,10 @@ function eventDialog(ev, date, preset = {}) {
       const rec = Object.assign({}, ev, { title: fd.get('title').trim(), members, date: fd.get('date'), allDay: !!fd.get('allDay'), start: fd.get('allDay') ? '00:00' : fd.get('start'), end: fd.get('allDay') ? '23:59' : fd.get('end'), kind: fd.get('kind'), repeat: fd.get('repeat'),
         days: fd.get('repeat') === 'weekly' ? picked(dlg, '.dayrow [data-tog]').map(Number) : [], until: fd.get('repeat') === 'none' ? '' : fd.get('until'), jobId: fd.get('jobId'), needId: fd.get('needId'), income: num(fd.get('income')), expense: num(fd.get('expense')), cat: fd.get('cat'), note: fd.get('note') });
       if (rec.repeat === 'weekly' && !rec.days.length) return dlg.err('Pick at least one day of the week.'), false;
-      H.put('events', rec);
+      H.X.adopt(dlg, H.put('events', rec));
     } });
   d.addEventListener('change', ev2 => { if (ev2.target.name === 'allDay') { const box = d.querySelector('[data-times]'); box.hidden = ev2.target.checked; box.querySelectorAll('input').forEach(i => { i.required = !ev2.target.checked; }); } });
+  H.X.wireFiles(d, ev.id || '');
   if (!isNew) wireComments(d, ev);
 }
 
@@ -227,11 +228,12 @@ function logDialog(pre = {}) {
 }
 function taskDialog(t, preset = {}) {
   t = t || Object.assign({ title:'', memberId:'', due:'', repeat:'', projectId:'' }, preset); const edit = !!t.id;
-  modal({ title: edit ? 'Edit task' : 'New task', body: `${field('Task', `<input type="text" name="title" value="${e(t.title)}" required>`)}<div class="row">${field('Due', `<input type="date" name="due" value="${t.due || ''}">`)}</div>
-    <div class="f"><span>For (pick one or more, or leave empty for anyone)</span><div class="chips" style="margin-top:6px">${H.list('members').map(m => `<label class="chip" style="--c:${m.color};cursor:pointer"><input type="checkbox" name="who" value="${m.id}" ${H.taskWho(t).includes(m.id) ? 'checked' : ''} style="margin-right:6px">${e(m.name)}</label>`).join('')}</div></div>
-    <div class="row">${field('Repeats (for chores)', `<select name="repeat">${opts([['','Does not repeat'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']], t.repeat)}</select>`)}${field('Project', `<select name="projectId"><option value="">None</option>${opts(H.list('projects').map(p => [p.id, p.title]), t.projectId)}</select>`)}</div>`,
+  const d = modal({ title: edit ? 'Edit task' : 'New task', body: `${field('Task', `<input type="text" name="title" value="${e(t.title)}" required>`)}<div class="row">${field('Due', `<input type="date" name="due" value="${t.due || ''}">`)}</div>
+    <div class="f"><span>For (pick one or more, or none for anyone)</span><div class="chips" data-who style="margin-top:6px">${H.list('members').map(m => tog(m.id, m.name, H.taskWho(t).includes(m.id), m.color)).join('')}</div></div>
+    <div class="row">${field('Repeats (for chores)', `<select name="repeat">${opts([['','Does not repeat'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']], t.repeat)}</select>`)}${field('Project', `<select name="projectId"><option value="">None</option>${opts(H.list('projects').map(p => [p.id, p.title]), t.projectId)}</select>`)}</div>${H.X.filesField(t.id || '')}`,
     buttons: edit ? [{ label:'Delete', cls:'danger ghost', fn: () => H.del('tasks', t.id) }] : [],
-    onSave: fd => H.put('tasks', Object.assign({ done:false }, t, { title: fd.get('title').trim(), memberIds: fd.getAll('who'), memberId: fd.getAll('who')[0] || '', due: fd.get('due'), repeat: fd.get('repeat'), projectId: fd.get('projectId') })) });
+    onSave: (fd, dd) => H.X.adopt(dd, H.put('tasks', Object.assign({ done:false }, t, { title: fd.get('title').trim(), memberIds: picked(dd, '[data-who] [data-tog]'), memberId: picked(dd, '[data-who] [data-tog]')[0] || '', due: fd.get('due'), repeat: fd.get('repeat'), projectId: fd.get('projectId') }))) });
+  H.X.wireFiles(d, t.id || '');
 }
 function txDialog(x, type) {
   x = x || { type: type || 'out', amount:'', date: H.today(), cat:'', memberId:'', note:'' }; const edit = !!x.id;
@@ -248,10 +250,10 @@ function catDialog() {
 }
 function memberDialog(m) {
   m = m || { name:'', role:'adult', color: H.PALETTE[H.list('members').length % 8] }; const edit = !!m.id;
-  modal({ title: edit ? 'Edit person' : 'Add a family member', body: `${field('Name', `<input type="text" name="name" value="${e(m.name)}" required>`)}${field('Role', `<select name="role">${opts([['adult','Adult'],['kid','Kid']], m.role)}</select>`)}
+  modal({ title: edit ? 'Edit person' : 'Add a family member', body: `${field('Name', `<input type="text" name="name" value="${e(m.name)}" required>`)}${field('Role', `<select name="role">${opts([['adult','Adult'],['kid','Kid']], m.role)}</select>`)}${field('Birthday (optional)', `<input type="date" name="birthday" value="${e(m.birthday || '')}">`)}
     <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Color</div><input type="hidden" name="color" value="${m.color}"><div class="chips">${H.PALETTE.map(c => `<button type="button" class="chip plain" style="--c:${c};min-width:44px;background:${c};border-color:${c}" data-pick="color" data-v="${c}" aria-pressed="${c === m.color}" aria-label="Color ${c}">${c === m.color ? '✓' : ''}</button>`).join('')}</div></div>`,
     buttons: edit ? [{ label:'Remove', cls:'danger ghost', fn: () => { if (!confirm('Remove ' + m.name + '? Their events stay on the calendar.')) return false; H.del('members', m.id); } }] : [],
-    onSave: fd => H.put('members', Object.assign({}, m, { name: fd.get('name').trim(), role: fd.get('role'), color: fd.get('color') })) });
+    onSave: fd => H.put('members', Object.assign({}, m, { name: fd.get('name').trim(), role: fd.get('role'), color: fd.get('color'), birthday: fd.get('birthday') || '' })) });
 }
 /** Keep a goal's monthly saving in step with an automatic planned expense in the budget. */
 function syncSaving(g, want) {
@@ -266,7 +268,7 @@ function syncSaving(g, want) {
 function goalDialog(g, preCat) {
   g = g || { title:'', category: preCat || 'financial', target:'', current:0, due:'', memberId:'', monthly:'', note:'', steps:[] };
   const cat = g.category || H.gcat(g), show = list => list.split(' ').includes(cat) ? '' : 'hidden';
-  modal({ title: g.id ? 'Edit goal' : 'New goal', save: g.id ? 'Save changes' : 'Add goal',
+  const d = modal({ title: g.id ? 'Edit goal' : 'New goal', save: g.id ? 'Save changes' : 'Add goal',
     body: `${field('Goal', `<input type="text" name="title" value="${e(g.title)}" required placeholder="Emergency fund, new fridge, camping trip">`)}
       ${field('Type', `<select name="category">${opts([['financial','Financial goal: save, build a cushion, pay off debt'],['purchase','Big purchase to save for'],['family','Family goal']], cat)}</select>`)}
       <div class="stack" data-cat="financial purchase" ${show('financial purchase')}>
@@ -279,15 +281,16 @@ function goalDialog(g, preCat) {
         <div class="row">${field('Or count to', `<input type="number" name="ftarget" min="0" step="any" value="${g.kind === 'count' ? g.target : ''}" placeholder="30 nights">`)}${field('Done so far', `<input type="number" name="fcurrent" min="0" step="any" value="${g.kind === 'count' ? g.current || 0 : 0}">`)}</div>
       </div>
       <div class="row">${field('Finish or buy by', `<input type="date" name="due" value="${g.due || ''}">`)}${field('Whose goal', `<select name="memberId"><option value="">Whole family</option>${H.memberOpts(g.memberId)}</select>`)}</div>
-      ${field('Notes', `<textarea name="note" placeholder="Model, store, why it matters">${e(g.note || '')}</textarea>`)}`,
+      ${field('Notes', `<textarea name="note" placeholder="Model, store, why it matters">${e(g.note || '')}</textarea>`)}${H.X.filesField(g.id || '')}`,
     buttons: g.id ? [{ label:'Delete', cls:'danger ghost', fn: () => { if (g.recId) H.del('recurring', g.recId); H.del('goals', g.id); } }] : [],
-    onSave: fd => {
+    onSave: (fd, dd) => {
       const c = fd.get('category'), money = c !== 'family', old = g.steps || [];
       const steps = money ? [] : (fd.get('steps') || '').split('\n').map(x => x.trim()).filter(Boolean).map(t => ({ text: t, done: !!(old.find(o => o.text === t) || {}).done }));
       const rec = Object.assign({}, g, { title: fd.get('title').trim(), category: c, kind: money ? 'money' : 'count', steps, due: fd.get('due'), memberId: fd.get('memberId'), note: fd.get('note'), monthly: money ? +fd.get('monthly') || 0 : 0,
         target: steps.length || (money ? +fd.get('target') || 0 : +fd.get('ftarget') || 0), current: steps.length ? steps.filter(x => x.done).length : money ? +fd.get('current') || 0 : +fd.get('fcurrent') || 0 });
-      const saved = H.put('goals', rec); syncSaving(saved, money && !!fd.get('budget') && rec.monthly > 0);
+      const saved = H.X.adopt(dd, H.put('goals', rec)); syncSaving(saved, money && !!fd.get('budget') && rec.monthly > 0);
     } });
+  H.X.wireFiles(d, g.id || '');
 }
 function recDialog(r) {
   r = r || { type:'out', name:'', amount:'', freq:'month', start: H.today(), until:'', cat:'', memberId:'', auto:true }; const edit = !!r.id;
@@ -306,9 +309,10 @@ function goalHistory(g) {
 }
 function projDialog(p) {
   p = p || { title:'', memberId:'', due:'', note:'' };
-  modal({ title: p.id ? 'Edit project' : 'New project', body: `${field('Project', `<input type="text" name="title" value="${e(p.title)}" required>`)}<div class="row">${field('Lead', `<select name="memberId"><option value="">Anyone</option>${H.memberOpts(p.memberId)}</select>`)}${field('Due', `<input type="date" name="due" value="${p.due || ''}">`)}</div>${field('Plan or notes', `<textarea name="note">${e(p.note)}</textarea>`)}`,
+  const d = modal({ title: p.id ? 'Edit project' : 'New project', body: `${field('Project', `<input type="text" name="title" value="${e(p.title)}" required>`)}<div class="row">${field('Lead', `<select name="memberId"><option value="">Anyone</option>${H.memberOpts(p.memberId)}</select>`)}${field('Due', `<input type="date" name="due" value="${p.due || ''}">`)}</div>${field('Plan or notes', `<textarea name="note">${e(p.note)}</textarea>`)}${H.X.filesField(p.id || '')}`,
     buttons: p.id ? [{ label:'Delete', cls:'danger ghost', fn: () => { H.del('projects', p.id); H.list('tasks').filter(t => t.projectId === p.id).forEach(t => { t.projectId = ''; H.put('tasks', t); }); } }] : [],
-    onSave: fd => H.put('projects', Object.assign({}, p, { title: fd.get('title').trim(), memberId: fd.get('memberId'), due: fd.get('due'), note: fd.get('note') })) });
+    onSave: (fd, dd) => H.X.adopt(dd, H.put('projects', Object.assign({}, p, { title: fd.get('title').trim(), memberId: fd.get('memberId'), due: fd.get('due'), note: fd.get('note') }))) });
+  H.X.wireFiles(d, p.id || '');
 }
 function replyDialog(x, status) {
   modal({ title: status === 'approved' ? 'Approve this suggestion' : 'Not now', save: status === 'approved' ? 'Approve' : 'Send answer', sub: x.text, body: field('Add a note (optional)', '<textarea name="reply"></textarea>'),
@@ -459,7 +463,7 @@ Object.assign(C, {
   'tx-filter': el => { H.ui.txFilter = el.value; H.render(); },
   'cfg-url': el => { H.cfg.url = el.value.trim(); H.saveCfg(); },
   wake0: el => { P.wake[0] = H.mins(el.value); H.savePrefs(); }, wake1: el => { P.wake[1] = H.mins(el.value); H.savePrefs(); },
-  meal: el => { const m = H.list('meals').find(x => x.date === el.dataset.date); if (m) { m.text = el.value; H.put('meals', m); } else if (el.value.trim()) H.put('meals', { date: el.dataset.date, text: el.value }); },
+  meal: el => { const m = H.mealOn(el.dataset.date); if (m) { if (el.value !== H.mealText(m)) { m.text = el.value; m.recipeId = ''; H.put('meals', m); } } else if (el.value.trim()) H.put('meals', { date: el.dataset.date, slot: 'dinner', text: el.value, recipeId: '' }); },
 });
 Object.assign(F, {
   chat: (f, fd) => { const t = fd.get('text').trim(), me = H.me(); if (t) H.put('chat', { text: t, by: me.id, byName: me.name }); },
@@ -521,7 +525,9 @@ setInterval(() => { if (dreaming) { const r = () => (Math.random() * 4 - 2).toFi
 setInterval(() => { if (H.tv) H.render('remote'); }, 60000);
 setInterval(() => { if (H.tv && H.cfg.token && !document.hidden) H.syncNow(); }, 30000);
 setInterval(() => { if (P.view === 'chat' && H.cfg.code && !document.hidden) H.syncNow(); }, 4000);
+H.X.install({ A, C, F, modal, field, opts, toast });
 applyTheme();
 draw();
+if (H.weatherPlace()) H.weatherRefresh();
 if (H.cfg.code) H.syncNow();
 })();

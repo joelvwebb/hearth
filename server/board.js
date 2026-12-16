@@ -36,7 +36,18 @@ function render(db, houseName, opts = {}) {
 
   const members = live(db.members), events = live(db.events), tasks = live(db.tasks);
   const todays = events.filter(ev => matches(ev, today)).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || String(a.start).localeCompare(String(b.start)));
-  const dinner = live(db.meals).find(m => m.date === today);
+  const dm = live(db.meals).find(m => m.date === today && (m.slot || 'dinner') === 'dinner'), dr = dm && dm.recipeId && live(db.recipes).find(r => r.id === dm.recipeId);
+  const dinner = dm && { text: dr ? dr.title : dm.text };
+  /* birthdays and special days: today's are celebrated, the next one within two weeks gets a countdown line */
+  const dayN = ds => Math.round((pd(ds) - pd(today)) / 864e5);
+  const next = (ds, rep) => { const [y, mo, d] = ds.split('-').map(Number), ty = +today.slice(0, 4); if (rep === 'once') return ds >= today ? ds : null; for (const yr of [ty, ty + 1]) { const c = `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (c >= today) return c; } };
+  const specials = [];
+  for (const m of members) if (/^\d{4}-\d\d-\d\d$/.test(m.birthday || '')) { const c = next(m.birthday, 'yearly'); if (c) specials.push({ t: m.name + "'s birthday", n: dayN(c), e: '🎂', b: m.name }); }
+  for (const o of live(db.occasions)) if (/^\d{4}-\d\d-\d\d$/.test(o.date || '')) { const c = next(o.date, o.repeat); if (c) specials.push({ t: o.title, n: dayN(c), e: o.emoji || '🎉' }); }
+  specials.sort((a, b) => a.n - b.n);
+  const party = specials.filter(x => x.n === 0), soon = specials.find(x => x.n > 0 && x.n <= 14);
+  const banner = party.length ? party.map(x => x.b ? `Happy birthday, ${x.b}!` : x.t).join(' · ') : '';
+  const sooner = soon ? `${soon.e} ${soon.t} ${soon.n === 1 ? 'is tomorrow' : 'in ' + soon.n + ' days'}` : '';
 
   const cols = members.map(m => {
     const mine = todays.filter(ev => (ev.members || []).includes(m.id));
@@ -64,11 +75,11 @@ body{background:#050506;color:#F5F5F7;font-family:"Atkinson Hyperlegible",Verdan
 h2{font-size:4vh;margin:0 0 1.6vh}h3{font-size:2.6vh;color:#8D8D96;margin:2vh 0 .8vh}
 .ev{border-left:.7vh solid #3A3A40;background:#1A1A1D;border-radius:2vh;padding:1vh 1vw;margin-bottom:1vh;font-size:3vh;line-height:1.2}
 .ev span{display:block;color:#8D8D96;font-size:2.4vh}.past{opacity:.45}.mute{color:#6E6E77;font-size:2.8vh}
-.dinner{height:6vh;line-height:6vh;font-size:3.4vh;color:#8D8D96}.dinner b{color:#F5F5F7}
+.party{color:#F2B84B;font-weight:600}.dinner{height:6vh;line-height:6vh;font-size:3.4vh;color:#8D8D96}.dinner b{color:#F5F5F7}
 </style></head><body>
 <div class="head"><div><div class="clock">${esc(clock)}</div><div class="date">${esc(dateLine)}</div></div><div class="name">${esc(houseName || 'Hearth')}</div></div>
 <div class="cols">${cols}</div>
-<div class="dinner">${dinner && dinner.text ? `Dinner tonight: <b>${esc(dinner.text)}</b>` : ''}</div>
+<div class="dinner">${banner ? `<span class="party">🎉 ${esc(banner)} 🎂</span>` : dinner && dinner.text ? `Dinner tonight: <b>${esc(dinner.text)}</b>` : ''}${sooner ? ` &nbsp;·&nbsp; ${esc(sooner)}` : ''}</div>
 </body></html>`;
 }
 

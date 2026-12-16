@@ -79,12 +79,12 @@ R.groceries = (f, t) => {
   const bought = H.db.groceries.filter(g => g.del && inR(tsDate(g.u), f, t)), open = H.list('groceries'), spent = trips.reduce((a, x) => a + x.amount, 0);
   const freq = {}; bought.forEach(g => freq[g.name.toLowerCase()] = (freq[g.name.toLowerCase()] || 0) + (+g.qty || 1));
   const byWeek = {}; trips.forEach(x => { const k = H.weekRange(x.date)[0]; byWeek[k] = (byWeek[k] || 0) + x.amount; });
-  const meals = H.list('meals').filter(m => m.text && inR(m.date, f, t));
+  const meals = H.list('meals').filter(m => H.mealText(m) && inR(m.date, f, t));
   return { summary: [['Spent on groceries', H.canSeeMoney() ? H.money(spent) : 'Hidden'], ['Trips', trips.length], ['Items bought', bought.length], ['On the list now', open.length]],
     tables: [
       { title: 'Most bought items', cols: ['Item', 'Quantity'], rows: top(Object.entries(freq).sort((a, b) => b[1] - a[1]), 12).map(([k, v]) => [k, String(v)]) },
       ...(H.canSeeMoney() ? [{ title: 'Grocery spending by week', cols: ['Week of', 'Spent'], rows: Object.entries(byWeek).sort().map(([k, v]) => [H.fmtDate(k), mo(v)]) }] : []),
-      { title: 'Dinners planned', cols: ['Date', 'Dinner'], rows: meals.sort((a, b) => a.date.localeCompare(b.date)).map(m => [H.fmtDate(m.date), m.text]) },
+      { title: 'Meals planned', cols: ['Date', 'Meal'], rows: meals.sort((a, b) => a.date.localeCompare(b.date)).map(m => [H.fmtDate(m.date) + ((m.slot || 'dinner') === 'dinner' ? '' : ' (' + m.slot + ')'), H.mealText(m)]) },
       { title: 'Still to buy', cols: ['Item', 'Aisle', 'Qty'], rows: open.map(g => [g.name, g.aisle || '', String(g.qty || 1)]) },
     ] };
 };

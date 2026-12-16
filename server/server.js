@@ -15,7 +15,7 @@ const PROD = process.env.NODE_ENV === 'production', TRUST_PROXY = process.env.TR
 const DATA = process.env.DATA || path.join(__dirname, PROD ? 'data.enc' : 'data.dev');
 const SECRET = process.env.HEARTH_SECRET || '';
 const WEB = path.join(__dirname, '..', 'web');
-const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs'];
+const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','settings'];
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2', '.json':'application/json', '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml', '.png':'image/png' };
 const DAY = 864e5;
 
@@ -42,6 +42,25 @@ const persist = () => {
   fs.writeFileSync(DATA + '.tmp', out, { mode: 0o600 }); fs.renameSync(DATA + '.tmp', DATA); dirty = false;
 };
 setInterval(() => { if (dirty) persist(); }, 1500);
+
+/* ---------- attachments: one encrypted file per upload, next to the data file ---------- */
+const FILES = path.join(path.dirname(path.resolve(DATA)), 'files');
+const INLINE = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf']);
+const MAX_FILE = 6e6, MAX_HOUSE = 1.5e9;
+const fileDir = code => path.join(FILES, code);
+const putFile = (code, id, meta, buf) => {
+  fs.mkdirSync(fileDir(code), { recursive: true, mode: 0o700 });
+  const head = Buffer.from(JSON.stringify(meta) + '\n'), plain = Buffer.concat([head, buf]);
+  let out = plain;
+  if (key) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv), d = Buffer.concat([c.update(plain), c.final()]); out = Buffer.concat([iv, c.getAuthTag(), d]); }
+  fs.writeFileSync(path.join(fileDir(code), id), out, { mode: 0o600 });
+};
+const getFile = (code, id) => {
+  let raw; try { raw = fs.readFileSync(path.join(fileDir(code), id)); } catch { return null; }
+  if (key) { const d = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12)); d.setAuthTag(raw.subarray(12, 28)); raw = Buffer.concat([d.update(raw.subarray(28)), d.final()]); }
+  const nl = raw.indexOf(10); return { meta: JSON.parse(raw.subarray(0, nl).toString()), buf: raw.subarray(nl + 1) };
+};
+const houseBytes = code => { try { return fs.readdirSync(fileDir(code)).reduce((n, f) => n + fs.statSync(path.join(fileDir(code), f)).size, 0); } catch { return 0; } };
 setInterval(() => { const n = Date.now(); for (const [k, s] of Object.entries(store.sessions)) if (s.exp < n) { delete store.sessions[k]; dirty = true; } }, 3600e3);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { if (dirty) persist(); process.exit(); });
 
@@ -59,7 +78,7 @@ const merge = (a, b) => {
 /* ---------- roles ---------- */
 // admin: parents. adult: full use, cannot manage people. kid: tasks, groceries and time logs, no money. viewer: read-only (wall display).
 const ROLES = ['admin', 'adult', 'kid', 'viewer'];
-const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat'], viewer: [] };
+const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files'], viewer: [] };
 WRITE.adult = WRITE.adult; // adults and admins can write every collection except people (adults)
 const STAMPED = ['comments', 'suggestions', 'chat']; // posts carry the author; the server sets it so names cannot be faked
 const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'] };
@@ -119,7 +138,7 @@ const fail = (k, win) => fails.set(k, [...(fails.get(k) || []).filter(t => Date.
 setInterval(() => { for (const [k, v] of fails) if (!v.some(t => Date.now() - t < 36e5)) fails.delete(k); }, 36e5);
 
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src *; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src *; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
 if (PROD) SEC['Strict-Transport-Security'] = 'max-age=63072000; includeSubDomains';
 const send = (res, code, body, type = 'application/json') => {
   res.writeHead(code, { ...SEC, 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Cache-Control': 'no-store' });
@@ -209,7 +228,7 @@ http.createServer(async (req, res) => {
         if (!roleOf(h, user.id)) { h.members.push({ uid: user.id, role: 'kid' }); user.houses.push(code); dirty = true; }
         const role = roleOf(h, user.id); return send(res, 200, { code, name: h.name, role, db: view(h.db, role) });
       }
-      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board|notify|pair))?$/);
+      const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board|notify|pair|file))?(?:\/([a-f0-9]{16}))?$/);
       if (m) {
         const h = store.houses[m[1]], role = h && roleOf(h, user.id);
         if (!role) return err(res, 404, 'This household is not available to your account.');
@@ -222,6 +241,28 @@ http.createServer(async (req, res) => {
           const tok = (req.headers.authorization || '').slice(7), ses = store.sessions[sha(tok)];
           if (ses && ses.exp - Date.now() < 60 * DAY) { ses.exp = Date.now() + 90 * DAY; dirty = true; }
           return send(res, 200, require('./board').render(view(h.db, role), h.name, { tz: url.searchParams.get('tz'), refresh: url.searchParams.get('refresh') }), 'text/html; charset=utf-8');
+        }
+        if (sub === 'file') {   // attachments for events, tasks, projects and so on
+          if (req.method === 'POST' && !m[3]) {
+            if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.');
+            const buf = Buffer.from(String(body.data || ''), 'base64'), name = clean(body.name).slice(0, 120) || 'file';
+            if (!buf.length || buf.length > MAX_FILE) return err(res, 413, 'Files can be up to 6 MB.');
+            if (houseBytes(m[1]) + buf.length > MAX_HOUSE) return err(res, 413, 'This household has used up its file space. Delete some attachments first.');
+            const id = crypto.randomBytes(8).toString('hex'), type = INLINE.has(body.type) ? body.type : 'application/octet-stream';
+            putFile(m[1], id, { name, type, by: user.id }, buf); return send(res, 200, { id, name, type, size: buf.length });
+          }
+          if (!m[3]) return err(res, 404, 'Not found');
+          if (req.method === 'POST' && body.delete) {
+            if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.');
+            const f = getFile(m[1], m[3]); if (f && role === 'kid' && f.meta.by !== user.id) return err(res, 403, 'You can only remove files you added.');
+            try { fs.unlinkSync(path.join(fileDir(m[1]), m[3])); } catch {} return send(res, 200, { ok: true });
+          }
+          if (req.method === 'GET') {
+            const f = getFile(m[1], m[3]); if (!f) return err(res, 404, 'That file is no longer on the server.');
+            res.writeHead(200, { ...SEC, 'Content-Type': f.meta.type, 'Content-Length': f.buf.length, 'Content-Disposition': (INLINE.has(f.meta.type) ? 'inline' : 'attachment') + '; filename="' + f.meta.name.replace(/[^\w. -]/g, '_') + '"', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'private, max-age=86400' });
+            return res.end(f.buf);
+          }
+          return err(res, 404, 'Not found');
         }
         if (sub === 'notify' && req.method === 'GET') {   // what the Android app should alert about; the app polls this and remembers what it has shown
           const q = k => url.searchParams.get(k);
