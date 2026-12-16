@@ -37,7 +37,7 @@ mkdir -p ~/.config/systemd/user && cat > ~/.config/systemd/user/hearth-phonebox.
 Description=Hearth to PhoneBox
 After=network-online.target
 [Service]
-ExecStart=$(command -v node) $PWD/hearth-phonebox.js
+ExecStart="$(command -v node)" "$PWD/hearth-phonebox.js"
 Restart=on-failure
 [Install]
 WantedBy=default.target
