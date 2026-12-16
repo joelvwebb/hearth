@@ -5,7 +5,7 @@
                                                     to approve in Hearth: Household > Accounts > Pair a TV)
    Then:       node hearth-phonebox.js           (pushes every minute; stop it with Ctrl+C or run it as a service)
    Values appear in PhoneBox "Pushed value" widgets with these keys:
-     hearth-today (today's schedule, list style) · hearth-tasks (due tasks) · hearth-groceries (shopping list) · hearth-next (next event)
+     hearth-today (today's schedule, then the next 5 days; HEARTH_DAYS changes it, list style) · hearth-tasks (due tasks) · hearth-groceries (shopping list) · hearth-next (next event)
      hearth-<name> for each family member (their day).
    The Hearth sign-in is stored in ~/.config/hearth-phonebox/conf.json (readable only by you). It is a view-only account. */
 const fs = require('fs'), os = require('os'), path = require('path'), readline = require('readline');
@@ -21,8 +21,8 @@ const ask = q => new Promise(r => { const i = readline.createInterface({ input: 
 const post = (url, body, hdr) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hdr }, body: JSON.stringify(body) });
 
 async function setup() {
-  const server = (await ask('Hearth server address (e.g. https://family.example.com): ')).replace(/\/+$/, '');
-  const code = await ask('6-digit household code: ');
+  const server = (process.env.HEARTH_SERVER || await ask('Hearth server address (e.g. https://family.example.com): ')).replace(/\/+$/, '');
+  const code = process.env.HEARTH_CODE || await ask('6-digit household code: ');
   let r = await post(server + '/api/pair/start', { code }); const s = await r.json();
   if (!r.ok) throw new Error(s.error || s.message || 'Could not start pairing.');
   console.log(`\nIn Hearth, open Household > Accounts > Pair a TV and enter:  ${s.pin}\n(waiting up to 10 minutes)`);
@@ -49,7 +49,15 @@ function build(db) {
   const when = e => e.allDay ? 'All day' : t12(mins(e.start));
   const line = e => ({ label: `${when(e)}  ${e.title}`, value: (e.members || []).map(who).filter(Boolean).join(', ') });
   const out = {};
-  out['hearth-today'] = { title: 'Today', value: String(evs.length), unit: evs.length === 1 ? 'event' : 'events', items: evs.map(line) };
+  const DAYS = Math.max(0, Math.min(14, +process.env.HEARTH_DAYS || 5)), ahead = [];
+  for (let i = 1; i <= DAYS; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), ds = ymd(d);
+    const list = live(db.events).filter(e => matches(e, ds)).sort((a, b) => (a.allDay ? -1 : mins(a.start)) - (b.allDay ? -1 : mins(b.start)));
+    if (!list.length) continue;
+    ahead.push({ label: (i === 1 ? 'Tomorrow, ' : '') + d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), value: '', level: 'ok' }, ...list.map(line));
+  }
+  out['hearth-today'] = { title: 'Today', value: String(evs.length), unit: evs.length === 1 ? 'event' : 'events',
+    items: [...(evs.length ? evs.map(line) : [{ label: 'Nothing scheduled today' }]), ...ahead] };
   const upcoming = evs.find(e => !e.allDay && mins(e.start) >= nowMin);
   out['hearth-next'] = upcoming ? { title: 'Next up', value: t12(mins(upcoming.start)), sub: upcoming.title } : { title: 'Next up', value: 'Nothing more today' };
   const tasks = live(db.tasks).filter(t => !t.done && t.due && t.due <= today);

@@ -20,7 +20,7 @@ In the PhoneBox editor (http://127.0.0.1:8765) add a **Pushed value** widget and
 
 | Key | Shows |
 |---|---|
-| `hearth-today` | today's events for the household |
+| `hearth-today` | today's events, then the next 5 days (set `HEARTH_DAYS=1..14`) |
 | `hearth-next` | the next event today |
 | `hearth-tasks` | tasks due today or late, with who they're for |
 | `hearth-groceries` | what's still on the shopping list |
