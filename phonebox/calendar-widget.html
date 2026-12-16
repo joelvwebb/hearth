@@ -1,0 +1,49 @@
+<!-- Hearth month calendar for a PhoneBox "Custom HTML" widget. Paste this whole file into the widget's HTML box.
+     It reads the pushed value "hearth-cal" that hearth-phonebox.js sends. Tap a day to see its events. -->
+<style>
+  html,body{margin:0;height:100%;background:#050506;color:#F5F5F7;font:14px system-ui,sans-serif}
+  #app{display:flex;flex-direction:column;height:100%;padding:8px;box-sizing:border-box}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  h1{font-size:1.3em;font-weight:600;margin:0}
+  button{background:#232328;color:#F5F5F7;border:0;border-radius:999px;padding:6px 14px;font:inherit}
+  .dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .dow div{color:#8D8D96;text-align:center;font-size:.8em;padding:2px 0}
+  .grid{flex:1;grid-auto-rows:1fr;min-height:0}
+  .d{background:#121214;border:1px solid #25252A;border-radius:10px;padding:3px 4px;overflow:hidden;min-width:0}
+  .d.out{opacity:.35}.d.today{background:#F5F5F7;color:#0B0B0D}.d.sel{outline:2px solid #8D8D96}
+  .n{font-size:.85em;font-weight:600}
+  .e{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72em;border-left:3px solid var(--c);padding-left:3px;margin-top:2px}
+  #detail{margin-top:6px;max-height:34%;overflow:auto;font-size:.95em}
+  #detail div{padding:3px 0;border-left:4px solid var(--c);padding-left:8px;margin:3px 0}
+  .muted{color:#8D8D96}
+</style>
+<div id="app"><header><button id="prev">&lsaquo;</button><h1 id="title"></h1><button id="next">&rsaquo;</button></header>
+<div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+<div class="grid" id="grid"></div><div id="detail"></div></div>
+<script>
+  var KEY = 'hearth-cal', data = null, view = null, sel = null;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; }, ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  function pick(d) { var x = d && ((d.items && d.items[KEY]) || d[KEY]); return x && (x.data || x); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function draw() {
+    var g = document.getElementById('grid'); if (!data) { g.innerHTML = '<p class="muted">Waiting for Hearth&hellip;</p>'; return; }
+    var base = view || (view = new Date(data.today + 'T12:00:00')); base = new Date(base.getFullYear(), base.getMonth(), 1);
+    document.getElementById('title').textContent = base.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    var start = new Date(base); start.setDate(1 - base.getDay()), html = '';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start); d.setDate(start.getDate() + i); var ds = ymd(d), ev = (data.cal || {})[ds] || [];
+      if (i >= 35 && d.getMonth() !== base.getMonth()) break;
+      html += '<div class="d' + (d.getMonth() !== base.getMonth() ? ' out' : '') + (ds === data.today ? ' today' : '') + (ds === sel ? ' sel' : '') + '" data-d="' + ds + '"><div class="n">' + d.getDate() + '</div>' +
+        ev.slice(0, 3).map(function (e) { return '<div class="e" style="--c:' + esc(e.c) + '">' + esc(e.n) + '</div>'; }).join('') + (ev.length > 3 ? '<div class="e muted" style="--c:transparent">+' + (ev.length - 3) + ' more</div>' : '') + '</div>';
+    }
+    g.innerHTML = html;
+    var ds = sel || data.today, evs = (data.cal || {})[ds] || [];
+    document.getElementById('detail').innerHTML = '<div class="muted" style="border:0">' + new Date(ds + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</div>' +
+      (evs.length ? evs.map(function (e) { return '<div style="--c:' + esc(e.c) + '">' + esc((e.t ? e.t + '  ' : '') + e.n) + (e.w ? ' <span class="muted">&middot; ' + esc(e.w) + '</span>' : '') + '</div>'; }).join('') : '<div class="muted" style="border:0">Nothing scheduled</div>');
+  }
+  document.getElementById('grid').addEventListener('click', function (ev) { var d = ev.target.closest('.d'); if (d) { sel = d.getAttribute('data-d'); draw(); } });
+  document.getElementById('prev').onclick = function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
+  document.getElementById('next').onclick = function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); };
+  function got(d) { var x = pick(d); if (x) { data = x; draw(); } }
+  phonebox.on('push', got); if (phonebox.data && phonebox.data.push) got(phonebox.data.push); draw();
+</script>

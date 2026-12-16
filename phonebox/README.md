@@ -24,6 +24,7 @@ In the PhoneBox editor (http://127.0.0.1:8765) add a **Pushed value** widget and
 | `hearth-next` | the next event today |
 | `hearth-tasks` | tasks due today or late, with who they're for |
 | `hearth-groceries` | what's still on the shopping list |
+| `hearth-cal` | the month calendar (this month and next), for a **Custom HTML** widget: paste `calendar-widget.html` into it. Tap a day to see its events; arrows change month. |
 | `hearth-<name>` | one person's day, e.g. `hearth-alex` (lowercase, dashes for spaces), in their color |
 
 Values expire after 5 minutes, so a stopped bridge doesn't leave stale data on the panel.
