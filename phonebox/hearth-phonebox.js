@@ -39,6 +39,14 @@ async function setup() {
   throw new Error('Timed out waiting for approval.');
 }
 
+let hub = null;
+const HUB_PORT = +process.env.HEARTH_HUB_PORT || 8790, HUB_HOST = process.env.HEARTH_HUB_HOST || '127.0.0.1';
+const startHub = () => require('http').createServer((req, res) => {
+  const u = req.url.split('?')[0];
+  if (u === '/data.json') { res.writeHead(hub ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(hub || {})); }
+  if (u === '/' || u === '/index.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(path.join(__dirname, 'hub.html'))); }
+  res.writeHead(404); res.end();
+}).on('error', e => console.error('Hub page unavailable:', e.message)).listen(HUB_PORT, HUB_HOST, () => console.log(`Hub page: http://${HUB_HOST}:${HUB_PORT}/`));
 const push = (key, o, ttl = 300) => fetch(`${PB}/api/push/${key}?ttl=${ttl}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(() => {});
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -78,6 +86,7 @@ function build(db) {
     out['hearth-' + slug(m.name)] = { title: m.name, value: String(mine.length), unit: mine.length === 1 ? 'event' : 'events', color: m.color,
       items: [...mine.map(e => ({ label: `${when(e)}  ${e.title}` })), ...due.map(t => ({ label: 'To do: ' + t.title, level: t.due < today ? 'warn' : undefined }))] };
   }
+  out._hub = { cal: out['hearth-cal'], tasks: tasks.map(t => ({ n: t.title, w: tw(t).map(who).join(', ') || 'Anyone', late: t.due < today })), groceries: need.map(g => g.name) };
   return out;
 }
 
@@ -86,11 +95,13 @@ async function once(c) {
   if (r.status === 401 || r.status === 404) { console.error('Hearth signed this display out. Run setup again.'); process.exit(2); }
   if (!r.ok) throw new Error('Hearth answered ' + r.status);
   const { db } = await r.json();
-  for (const [k, v] of Object.entries(build(db))) await push(k, v);
+  const all = build(db); hub = all._hub; delete all._hub;
+  for (const [k, v] of Object.entries(all)) await push(k, v);
 }
 
 (async () => {
   if (process.argv[2] === 'setup') return setup();
   let c; try { c = JSON.parse(fs.readFileSync(CONF, 'utf8')); } catch { console.error('Not set up yet. Run: node hearth-phonebox.js setup'); process.exit(1); }
+  if (process.argv[2] !== 'once') startHub();
   for (;;) { try { await once(c); } catch (e) { console.error(new Date().toISOString(), e.message); } if (process.argv[2] === 'once') return; await new Promise(r => setTimeout(r, 60000)); }
 })().catch(e => { console.error(e.message); process.exit(1); });

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hearth hub</title>
+<style>
+  :root{--bg:#050506;--surface:#121214;--sunk:#1A1A1D;--ink:#F5F5F7;--ink2:#8D8D96;--line:#25252A}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:1.6vmin/1.3 system-ui,"Segoe UI",sans-serif;overflow:hidden;cursor:none}
+  body{background:radial-gradient(60vmax 40vmax at 90% -10%,#1c1c22 0,transparent 60%),var(--bg)}
+  #hub{display:grid;grid-template-columns:30vw 1fr;gap:1.6vmin;height:100%;padding:1.6vmin}
+  aside,main{background:linear-gradient(160deg,#16161a,var(--surface));border:1px solid var(--line);border-radius:3vmin;padding:2.4vmin;min-height:0;display:flex;flex-direction:column}
+  #clock{font-size:9vmin;font-weight:300;letter-spacing:-.03em;line-height:1}
+  #date{color:var(--ink2);font-size:2.4vmin;margin:.6vmin 0 2vmin}
+  h2{font-size:1.9vmin;font-weight:600;color:var(--ink2);margin:2vmin 0 .8vmin}
+  .scroll{overflow:hidden;min-height:0;flex:1}
+  .it{display:flex;gap:1vmin;padding:.7vmin 0 .7vmin 1.2vmin;margin:.5vmin 0;border-left:.5vmin solid var(--c,#555);font-size:2.2vmin}
+  .it b{font-weight:400}.it .w{color:var(--ink2);margin-left:auto;text-align:right;font-size:1.8vmin}.t{color:var(--ink2);min-width:8.5vmin}
+  .mt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.4vmin}
+  .mt h1{margin:0;font-size:4.2vmin;font-weight:600}.mt span{color:var(--ink2);font-size:2vmin}
+  .dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.7vmin}
+  .dow div{color:var(--ink2);text-align:center;padding-bottom:.6vmin;font-size:1.8vmin}
+  .grid{flex:1;min-height:0}
+  .d{background:var(--sunk);border:1px solid var(--line);border-radius:1.6vmin;padding:.8vmin 1vmin;overflow:hidden;min-width:0;min-height:0}
+  .d.out{opacity:.35}.d.today{background:var(--ink);color:#0B0B0D}
+  .n{font-weight:600;font-size:2.2vmin;margin-bottom:.3vmin}
+  .e{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.6vmin;border-left:.45vmin solid var(--c);padding-left:.7vmin;margin-top:.3vmin}
+  .d.today .e{color:#0B0B0D}.more{color:var(--ink2);font-size:1.5vmin;margin-top:.3vmin}.d.today .more{color:#44444c}
+  .none{color:var(--ink2);font-size:2vmin}.stale{position:fixed;right:2.2vmin;bottom:1.4vmin;color:#FF6B6B;font-size:1.6vmin}
+  @media (max-aspect-ratio:1/1){#hub{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:38vh}}
+</style></head><body>
+<div id="hub"><aside><div id="clock"></div><div id="date"></div>
+  <h2>Today</h2><div class="scroll" id="today"></div>
+  <h2>To do</h2><div class="scroll" id="tasks"></div>
+  <h2>Groceries</h2><div id="groc" class="none"></div></aside>
+  <main><div class="mt"><h1 id="title"></h1><span id="hint"></span></div>
+  <div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div><div class="grid" id="grid"></div></main></div>
+<div class="stale" id="stale"></div>
+<script>
+  var data = null, ok = 0, off = 0, pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function clock() { var n = new Date(); document.getElementById('clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    document.getElementById('date').textContent = n.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    document.getElementById('stale').textContent = ok && Date.now() - ok > 5 * 60e3 ? 'Not updating' : ''; }
+  function draw() {
+    if (!data) return; var cal = data.cal, today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var base = new Date(today.getFullYear(), today.getMonth() + off, 1);
+    document.getElementById('title').textContent = base.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    document.getElementById('hint').textContent = off ? 'Press Home for this month' : '';
+    var start = new Date(base); start.setDate(1 - base.getDay()); var weeks = Math.ceil((base.getDay() + new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()) / 7), html = '';
+    var rows = Math.max(1, Math.min(8, Math.floor(window.innerHeight * .62 / weeks / (window.innerHeight * .0235)) - 1));
+    for (var i = 0; i < weeks * 7; i++) {
+      var d = new Date(start); d.setDate(start.getDate() + i); var ds = ymd(d), ev = (cal.cal || {})[ds] || [], shown = ev.length > rows ? rows - 1 : ev.length;
+      html += '<div class="d' + (d.getMonth() !== base.getMonth() ? ' out' : '') + (ymd(today) === ds ? ' today' : '') + '"><div class="n">' + d.getDate() + '</div>' +
+        ev.slice(0, shown).map(function (e) { return '<div class="e" style="--c:' + esc(e.c) + '">' + esc((e.t ? e.t.replace(' ', '') + ' ' : '') + e.n) + '</div>'; }).join('') + (ev.length > shown ? '<div class="more">+' + (ev.length - shown) + ' more</div>' : '') + '</div>';
+    }
+    var g = document.getElementById('grid'); g.style.gridTemplateRows = 'repeat(' + weeks + ',1fr)'; g.innerHTML = html;
+    var td = (cal.cal || {})[cal.today] || [];
+    document.getElementById('today').innerHTML = td.length ? td.map(function (e) { return '<div class="it" style="--c:' + esc(e.c) + '"><span class="t">' + esc(e.t || 'All day') + '</span><b>' + esc(e.n) + '</b><span class="w">' + esc(e.w) + '</span></div>'; }).join('') : '<div class="none">Nothing scheduled</div>';
+    document.getElementById('tasks').innerHTML = data.tasks.length ? data.tasks.slice(0, 8).map(function (t) { return '<div class="it" style="--c:' + (t.late ? '#F2B84B' : '#55555D') + '"><b>' + esc(t.n) + '</b><span class="w">' + esc(t.w) + '</span></div>'; }).join('') : '<div class="none">All clear</div>';
+    document.getElementById('groc').textContent = data.groceries.length ? data.groceries.slice(0, 6).join(' · ') + (data.groceries.length > 6 ? ' +' + (data.groceries.length - 6) : '') : 'Nothing needed';
+  }
+  function load() { fetch('data.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { data = j; ok = Date.now(); draw(); }).catch(function () {}); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'PageDown') off++; else if (e.key === 'ArrowLeft' || e.key === 'PageUp') off--; else if (e.key === 'Home') off = 0; else return; draw(); });
+  window.addEventListener('resize', draw); clock(); setInterval(clock, 10000); setInterval(function () { if (new Date().getHours() === 0 && new Date().getMinutes() < 2) off = 0; }, 60000);
+  load(); setInterval(load, 30000);
+</script></body></html>

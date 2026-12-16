@@ -46,3 +46,11 @@ systemctl --user enable --now hearth-phonebox
 ```
 
 Set `PHONEBOX=http://host:8765` if the agent is not on this computer.
+
+## Full-page hub for a monitor
+
+While the bridge runs it also serves a full-screen dashboard at **http://127.0.0.1:8790/**: a clock, today's events, tasks and groceries on the left and a large month calendar on the right.
+Open it in a browser on the monitor and press F11 (or `chromium --kiosk http://127.0.0.1:8790/`). It refreshes by itself; arrow keys change month, Home returns to this month.
+It works on any screen shape and shows "Not updating" if the bridge stops.
+
+To open it from another computer on your network, start the bridge with `HEARTH_HUB_HOST=0.0.0.0` (anyone on your network could then see the calendar), and change the port with `HEARTH_HUB_PORT`.
