@@ -72,7 +72,7 @@ function build(db) {
     const ds = ymd(d), list = live(db.events).filter(e => matches(e, ds)).sort((a, b) => (a.allDay ? -1 : mins(a.start)) - (b.allDay ? -1 : mins(b.start)));
     if (list.length) cal[ds] = list.map(e => ({ t: e.allDay ? '' : t12(mins(e.start)), n: e.title, c: ((e.members || []).map(id => members.find(m => m.id === id)).filter(Boolean)[0] || {}).color || '#8D8D96', w: (e.members || []).map(who).filter(Boolean).join(', ') }));
   }
-  out['hearth-cal'] = { value: 'Calendar', title: 'Calendar', today, cal, members: members.map(m => ({ n: m.name, c: m.color })) };
+  out['hearth-cal'] = { value: now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), sub: evs.length ? `${evs.length} ${evs.length === 1 ? 'event' : 'events'} today` : 'Nothing today', title: 'Calendar', today, cal, members: members.map(m => ({ n: m.name, c: m.color })) };
   for (const m of members) {
     const mine = evs.filter(e => (e.members || []).includes(m.id)), due = tasks.filter(t => tw(t).includes(m.id));
     out['hearth-' + slug(m.name)] = { title: m.name, value: String(mine.length), unit: mine.length === 1 ? 'event' : 'events', color: m.color,
