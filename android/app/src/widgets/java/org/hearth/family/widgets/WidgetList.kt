@@ -76,7 +76,12 @@ object WidgetRows {
         fun who(mid: String) = people.isEmpty() || people.contains(mid.ifEmpty { "none" })
         val day = s.optString("day")
         val horizon = try { java.time.LocalDate.parse(day).plusDays(7).toString() } catch (e: Exception) { "9999" }
-        val all = WidgetData.list(s.optJSONArray("tasks")).filter { who(it.optString("mid")) }.filter {
+        fun taskWho(t: JSONObject): Boolean {
+            val ms = t.optJSONArray("mids")
+            if (ms == null || ms.length() == 0) return who(t.optString("mid"))
+            return people.isEmpty() || (0 until ms.length()).any { people.contains(ms.optString(it)) }
+        }
+        val all = WidgetData.list(s.optJSONArray("tasks")).filter { taskWho(it) }.filter {
             val dd = it.optString("dd")
             it.optBoolean("now") || range == 2 || dd.isEmpty() || (range == 1 && dd <= horizon)
         }

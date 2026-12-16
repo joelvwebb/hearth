@@ -40,7 +40,7 @@ function render(db, houseName, opts = {}) {
 
   const cols = members.map(m => {
     const mine = todays.filter(ev => (ev.members || []).includes(m.id));
-    const due = tasks.filter(x => !x.done && x.memberId === m.id && x.due && x.due <= today);
+    const due = tasks.filter(x => !x.done && (x.memberIds && x.memberIds.length ? x.memberIds : [x.memberId]).includes(m.id) && x.due && x.due <= today);
     const evs = mine.map(ev => {
       const range = ev.allDay ? 'All day' : t12(mins(ev.start)) + (ev.end ? ' &ndash; ' + t12(mins(ev.end)) : '');
       const past = !ev.allDay && ev.end && mins(ev.end) > mins(ev.start) && mins(ev.end) < nowMin;

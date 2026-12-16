@@ -150,6 +150,7 @@ H.occ = (from, to, filter) => {
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.ev.start.localeCompare(b.ev.start));
 };
+H.taskWho = t => (t.memberIds && t.memberIds.length ? t.memberIds : (t.memberId ? [t.memberId] : [])).filter(id => H.member(id));
 H.hasMember = (ev, id) => (ev.members || []).includes(id);
 
 /* ---------- money tied to events ---------- */

@@ -181,10 +181,10 @@ V.hours = () => {
 /* ================= Tasks ================= */
 function taskRow(t) {
   const proj = t.projectId && H.get('projects', t.projectId);
-  return `<div class="item ${t.done ? 'done' : ''}"><input type="checkbox" class="check" data-act="task-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="grow"><button class="btn ghost t" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="task-edit" data-id="${t.id}">${e(t.title)}</button><div class="muted small">${t.memberId ? who(t.memberId) + ' ' : ''}${t.due ? dueLabel(t.due, t.done) : ''}${t.repeat ? ` · repeats ${t.repeat}` : ''}${proj ? ` · ${e(proj.title)}` : ''}</div></div></div>`;
+  return `<div class="item ${t.done ? 'done' : ''}"><input type="checkbox" class="check" data-act="task-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="grow"><button class="btn ghost t" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="task-edit" data-id="${t.id}">${e(t.title)}</button><div class="muted small">${H.taskWho(t).map(who).join(' ')}${H.taskWho(t).length ? ' ' : ''}${t.due ? dueLabel(t.due, t.done) : ''}${t.repeat ? ` · repeats ${t.repeat}` : ''}${proj ? ` · ${e(proj.title)}` : ''}</div></div></div>`;
 }
 V.tasks = () => {
-  const f = H.ui.taskFilter, all = H.list('tasks').filter(t => !f || t.memberId === f), t0 = H.today(), wk = H.addDaysS(t0, 7);
+  const f = H.ui.taskFilter, all = H.list('tasks').filter(t => !f || H.taskWho(t).includes(f)), t0 = H.today(), wk = H.addDaysS(t0, 7);
   const open = all.filter(t => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const groups = [['Overdue', open.filter(t => t.due && t.due < t0)], ['Today', open.filter(t => t.due === t0)], ['This week', open.filter(t => t.due > t0 && t.due <= wk)], ['Later', open.filter(t => t.due > wk)], ['No date', open.filter(t => !t.due)]];
   const done = all.filter(t => t.done).sort((a, b) => b.u - a.u).slice(0, 12);
@@ -353,7 +353,7 @@ V.tv = () => {
   if (!week) {
     const occ = H.occ(t, t);
     body = `<div class="tvgrid" style="--n:${Math.max(1, Math.min(ms.length, 6))}">${ms.map(m => {
-      const mine = occ.filter(o => H.hasMember(o.ev, m.id)), tasks = H.list('tasks').filter(x => !x.done && x.memberId === m.id && x.due && x.due <= t);
+      const mine = occ.filter(o => H.hasMember(o.ev, m.id)), tasks = H.list('tasks').filter(x => !x.done && H.taskWho(x).includes(m.id) && x.due && x.due <= t);
       return `<section class="tvcol" style="--c:${m.color}"><h2>${e(m.name)}</h2>${mine.map(o => `<div class="tvev ${!o.ev.allDay && H.mins(o.ev.start) + o.min < nowMin ? 'past' : ''}"><span>${whenRange(o)}</span>${e(o.ev.title)}</div>`).join('') || '<p class="tvmute">Nothing scheduled</p>'}${tasks.length ? `<h3>To do</h3>${tasks.map(x => `<div class="tvev"><span>${x.due < t ? 'Late' : 'Today'}</span>${e(x.title)}</div>`).join('')}` : ''}</section>`;
     }).join('')}</div>`;
   } else {

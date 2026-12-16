@@ -76,7 +76,7 @@ function widgetSnapshot() {
   return { day: t, money, dinner: dinner ? dinner.text : '', days, cal, members: H.list('members').map(m => ({ id: m.id, name: m.name, color: m.color })),
     events: H.occ(t, t).sort((a, b) => (b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)).slice(0, 12).map(o => { const ms = (o.ev.members || []).map(H.member).filter(Boolean); return { m: o.ev.allDay ? -1 : H.mins(o.ev.start), t: o.ev.allDay ? 'All day' : H.t12(H.mins(o.ev.start)) + (o.ev.end ? ' – ' + H.t12(H.mins(o.ev.end)) : ''), title: o.ev.title, c: ms.length ? ms[0].color : '#64748B', cs: ms.map(x => x.color), who: ms.map(x => x.name).join(', ') }; }),
     projects: H.list('projects').map(p => { const ts = H.list('tasks').filter(x => x.projectId === p.id), d = ts.filter(x => x.done).length; return { mid: p.memberId || '', title: p.title, done: d, total: ts.length, pct: ts.length ? Math.round(d / ts.length * 100) : 0, over: !!p.due && p.due < t, due: p.due ? H.fmtDate(p.due, { month: 'short', day: 'numeric' }) : '', who: (H.member(p.memberId) || {}).name || '' }; }).filter(p => !p.total || p.done < p.total).slice(0, 15),
-    tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ id: x.id, mid: x.memberId || '', dd: x.due || '', title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(x.memberId), who: (H.member(x.memberId) || {}).name || '' })),
+    tasks: H.list('tasks').filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 40).map(x => ({ id: x.id, mid: H.taskWho(x)[0] || '', mids: H.taskWho(x), dd: x.due || '', title: x.title, late: !!x.due && x.due < t, now: !!x.due && x.due <= t, due: x.due ? (x.due === t ? 'today' : H.fmtDate(x.due, { weekday: 'short', month: 'short', day: 'numeric' })) : '', c: H.color(H.taskWho(x)[0]), who: H.taskWho(x).map(i => H.member(i).name).join(', ') })),
     groceries: H.list('groceries').filter(x => !x.done).slice(0, 40).map(x => ({ name: x.name, qty: x.qty })) };
 }
 /** Called by the Android widgets' Add buttons (through MainActivity) to jump straight to a new-entry screen. */
@@ -227,10 +227,11 @@ function logDialog(pre = {}) {
 }
 function taskDialog(t, preset = {}) {
   t = t || Object.assign({ title:'', memberId:'', due:'', repeat:'', projectId:'' }, preset); const edit = !!t.id;
-  modal({ title: edit ? 'Edit task' : 'New task', body: `${field('Task', `<input type="text" name="title" value="${e(t.title)}" required>`)}<div class="row">${field('For', `<select name="memberId"><option value="">Anyone</option>${H.memberOpts(t.memberId)}</select>`)}${field('Due', `<input type="date" name="due" value="${t.due || ''}">`)}</div>
+  modal({ title: edit ? 'Edit task' : 'New task', body: `${field('Task', `<input type="text" name="title" value="${e(t.title)}" required>`)}<div class="row">${field('Due', `<input type="date" name="due" value="${t.due || ''}">`)}</div>
+    <div class="f"><span>For (pick one or more, or leave empty for anyone)</span><div class="chips" style="margin-top:6px">${H.list('members').map(m => `<label class="chip" style="--c:${m.color};cursor:pointer"><input type="checkbox" name="who" value="${m.id}" ${H.taskWho(t).includes(m.id) ? 'checked' : ''} style="margin-right:6px">${e(m.name)}</label>`).join('')}</div></div>
     <div class="row">${field('Repeats (for chores)', `<select name="repeat">${opts([['','Does not repeat'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']], t.repeat)}</select>`)}${field('Project', `<select name="projectId"><option value="">None</option>${opts(H.list('projects').map(p => [p.id, p.title]), t.projectId)}</select>`)}</div>`,
     buttons: edit ? [{ label:'Delete', cls:'danger ghost', fn: () => H.del('tasks', t.id) }] : [],
-    onSave: fd => H.put('tasks', Object.assign({ done:false }, t, { title: fd.get('title').trim(), memberId: fd.get('memberId'), due: fd.get('due'), repeat: fd.get('repeat'), projectId: fd.get('projectId') })) });
+    onSave: fd => H.put('tasks', Object.assign({ done:false }, t, { title: fd.get('title').trim(), memberIds: fd.getAll('who'), memberId: fd.getAll('who')[0] || '', due: fd.get('due'), repeat: fd.get('repeat'), projectId: fd.get('projectId') })) });
 }
 function txDialog(x, type) {
   x = x || { type: type || 'out', amount:'', date: H.today(), cat:'', memberId:'', note:'' }; const edit = !!x.id;
@@ -463,7 +464,7 @@ Object.assign(C, {
 Object.assign(F, {
   chat: (f, fd) => { const t = fd.get('text').trim(), me = H.me(); if (t) H.put('chat', { text: t, by: me.id, byName: me.name }); },
   idea: (f, fd) => { const me = H.me(); H.put('suggestions', { kind: fd.get('kind'), text: fd.get('text').trim(), status:'open', reply:'', by: me.id, byName: me.name }); toast('Suggestion sent'); },
-  'task-quick': (f, fd) => { H.put('tasks', { title: fd.get('title').trim(), memberId: fd.get('who'), due: fd.get('due'), repeat:'', done:false, projectId:'' }); },
+  'task-quick': (f, fd) => { H.put('tasks', { title: fd.get('title').trim(), memberIds: fd.get('who') ? [fd.get('who')] : [], memberId: fd.get('who'), due: fd.get('due'), repeat:'', done:false, projectId:'' }); },
   grocery: (f, fd) => { H.put('groceries', { name: fd.get('name').trim(), qty: +fd.get('qty') || 1, aisle: fd.get('aisle'), price: +fd.get('price') || 0, done:false }); },
   'ob-people': (f, fd) => { const used = H.list('members').length; [1, 2, 3, 4, 5, 6].forEach(i => { const n = (fd.get('n' + i) || '').trim(); if (n) H.put('members', { name: n, role: fd.get('r' + i), color: H.PALETTE[(used + i - 1) % 8] }); }); H.cfg.setup = true; H.saveCfg(); P.view = 'calendar'; H.savePrefs(); H.render(); },
   'ob-signin': async (f, fd) => { ob.email = fd.get('email'); try { await H.login(ob.email, fd.get('password')); await finishAuth(); } catch (er) { ob.msg = er.message; draw(); } },

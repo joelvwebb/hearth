@@ -46,9 +46,9 @@ R.tasks = (f, t) => {
   const done = all.filter(x => x.done && inR(tsDate(x.u), f, t));
   return { summary: [['Done in this period', done.length], ['Open now', open.length], ['Overdue now', late.length]],
     tables: [
-      { title: 'By person', cols: ['Person', 'Open', 'Overdue', 'Done in period'], rows: [...H.list('members').map(m => m.id), ''].map(id => [name(id) === 'Household' ? 'Anyone' : name(id), String(open.filter(x => x.memberId === id).length), String(late.filter(x => x.memberId === id).length), String(done.filter(x => x.memberId === id).length)]).filter(r => r[1] + r[2] + r[3] !== '000') },
-      { title: 'Overdue', cols: ['Task', 'Person', 'Was due'], rows: late.sort((a, b) => a.due.localeCompare(b.due)).map(x => [x.title, name(x.memberId), H.fmtDate(x.due)]) },
-      { title: 'Chores', cols: ['Chore', 'Person', 'Repeats', 'Next due'], rows: all.filter(x => x.repeat).map(x => [x.title, name(x.memberId), x.repeat, x.due ? H.fmtDate(x.due) : '']) },
+      { title: 'By person', cols: ['Person', 'Open', 'Overdue', 'Done in period'], rows: [...H.list('members').map(m => m.id), ''].map(id => [name(id) === 'Household' ? 'Anyone' : name(id), String(open.filter(x => id ? H.taskWho(x).includes(id) : !H.taskWho(x).length).length), String(late.filter(x => id ? H.taskWho(x).includes(id) : !H.taskWho(x).length).length), String(done.filter(x => id ? H.taskWho(x).includes(id) : !H.taskWho(x).length).length)]).filter(r => r[1] + r[2] + r[3] !== '000') },
+      { title: 'Overdue', cols: ['Task', 'Person', 'Was due'], rows: late.sort((a, b) => a.due.localeCompare(b.due)).map(x => [x.title, H.taskWho(x).map(name).join(', ') || 'Anyone', H.fmtDate(x.due)]) },
+      { title: 'Chores', cols: ['Chore', 'Person', 'Repeats', 'Next due'], rows: all.filter(x => x.repeat).map(x => [x.title, H.taskWho(x).map(name).join(', ') || 'Anyone', x.repeat, x.due ? H.fmtDate(x.due) : '']) },
       { title: 'Projects', cols: ['Project', 'Steps done', 'Progress', 'Due'], bar: 2, rows: H.list('projects').map(p => { const ts = all.filter(x => x.projectId === p.id), d = ts.filter(x => x.done).length; return [p.title, `${d} of ${ts.length}`, pct(ts.length ? d / ts.length * 100 : 0), p.due ? H.fmtDate(p.due) : '']; }) },
     ] };
 };
