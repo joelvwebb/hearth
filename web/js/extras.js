@@ -247,7 +247,7 @@ const slotOf = m => m.slot || 'dinner';
 H.mealOn = (date, slot = 'dinner') => H.list('meals').find(m => m.date === date && slotOf(m) === slot);
 H.mealText = m => { if (!m) return ''; const r = m.recipeId && H.get('recipes', m.recipeId); return r ? r.title : (m.text || ''); };
 const weekStart = off => { const d = H.pd(H.today()); d.setDate(d.getDate() - d.getDay() + (off || 0) * 7); return H.ymd(d); };
-const ingredients = r => String(r.ingredients || '').split('\n').map(l => l.replace(/^\s*[-•*\d.)]+\s+/, '').trim()).filter(Boolean);
+const ingredients = r => String(r.ingredients || '').split('\n').map(l => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').trim()).filter(Boolean);
 X.ingredients = ingredients;
 V.meals = () => {
   const off = H.ui.mealWeek || 0, ws = weekStart(off), days = Array.from({ length: 7 }, (_, i) => H.addDaysS(ws, i)), t = H.today();
@@ -269,9 +269,10 @@ const planDialog = (date, slot, preset = {}) => {
     buttons: m.id ? [{ label: 'Clear', cls: 'danger ghost', fn: () => H.del('meals', m.id) }] : [],
     onSave: fd => { const rid = fd.get('recipeId'), tx = fd.get('text').trim(); if (!rid && !tx) { if (m.id) H.del('meals', m.id); return; } H.put('meals', Object.assign({}, m, { date, slot, recipeId: rid, text: rid ? '' : tx })); } });
 };
-const addToGroceries = (r, quiet) => {
-  const have = new Set(H.list('groceries').filter(g => !g.done).map(g => g.name.toLowerCase())); let n = 0;
-  for (const name of ingredients(r)) if (!have.has(name.toLowerCase())) { H.put('groceries', { name, aisle: 'Other', qty: 1, price: '', done: false, fromRecipe: r.id }); have.add(name.toLowerCase()); n++; }
+const onList = () => new Set(H.list('groceries').filter(g => !g.done).map(g => g.name.toLowerCase()));
+const addToGroceries = (r, quiet, only) => {
+  const have = onList(); let n = 0;
+  for (const name of (only || ingredients(r))) if (!have.has(name.toLowerCase())) { H.put('groceries', { name, aisle: 'Other', qty: 1, price: '', done: false, fromRecipe: r.id }); have.add(name.toLowerCase()); n++; }
   if (!quiet) X.ui.toast(n ? `Added ${plural(n, 'ingredient')} to Groceries` : 'Those ingredients are already on the list'); return n;
 };
 const recipeDialog = r => {
@@ -283,11 +284,17 @@ const recipeDialog = r => {
   X.wireFiles(d, r.id || '');
 };
 const recipeView = r => {
-  const { modal } = X.ui, can = H.allowed('recipe-edit');
+  const { modal } = X.ui, can = H.allowed('recipe-edit'), can2 = H.allowed('groceries-add'), ing = ingredients(r), have = onList();
   const d = modal({ title: e(r.title), sub: [r.minutes ? r.minutes + ' min' : '', r.servings ? 'serves ' + r.servings : ''].filter(Boolean).join(' · '), noSave: true,
-    body: `${X.fileList(r.id, false)}<h3 style="margin-top:12px">Ingredients</h3><ul class="ing">${ingredients(r).map(i => `<li>${e(i)}</li>`).join('') || '<li class="muted">None listed</li>'}</ul>${r.steps ? `<h3 style="margin-top:12px">Steps</h3><p>${multi(r.steps)}</p>` : ''}${r.note ? `<p class="muted small" style="margin-top:12px">${/^https?:\/\//.test(r.note) ? `<a href="${e(r.note)}" target="_blank" rel="noopener">${e(r.note)}</a>` : multi(r.note)}</p>` : ''}`,
-    buttons: [...(H.allowed('groceries-add') ? [{ label: 'Add to groceries', fn: () => { addToGroceries(r); } }] : []), ...(can ? [{ label: 'Plan it', fn: () => { setTimeout(() => planDialog(H.today(), 'dinner', { recipeId: r.id }), 0); } }, { label: 'Edit', fn: () => { setTimeout(() => recipeDialog(r), 0); } }] : [])] });
+    body: `${X.fileList(r.id, false)}<div class="row" style="align-items:center;margin-top:12px"><h3 class="grow">Ingredients</h3>${can2 ? '<button type="button" class="btn sm ghost" data-ingall>Select all / none</button>' : ''}</div>
+      <div class="ingl">${ing.map((i, k) => { const on = have.has(i.toLowerCase()); return `<label class="item ing2"><input type="checkbox" class="check" data-ing="${k}" ${can2 && !on ? 'checked' : ''} ${can2 ? '' : 'disabled'}><span class="grow">${e(i)}</span>${on ? '<span class="pill">On the list</span>' : ''}</label>`; }).join('') || '<p class="muted">None listed</p>'}</div>${r.steps ? `<h3 style="margin-top:12px">Steps</h3><p>${multi(r.steps)}</p>` : ''}${r.note ? `<p class="muted small" style="margin-top:12px">${/^https?:\/\//.test(r.note) ? `<a href="${e(r.note)}" target="_blank" rel="noopener">${e(r.note)}</a>` : multi(r.note)}</p>` : ''}`,
+    buttons: [...(can2 ? [{ label: 'Add selected to groceries', cls: 'primary', fn: dd => {
+      const picks = [...dd.querySelectorAll('[data-ing]:checked')].map(c => ing[+c.dataset.ing]);
+      if (!picks.length) { X.ui.toast('Tick the ingredients you need first'); return false; }
+      const before = onList(), n = addToGroceries(r, true, picks); X.ui.toast(n ? `Added ${plural(n, 'ingredient')} to Groceries` : 'Those are already on the list');
+      dd.querySelectorAll('[data-ing]:checked').forEach(c => { c.checked = false; if (!before.has(ing[+c.dataset.ing].toLowerCase())) c.closest('label').insertAdjacentHTML('beforeend', '<span class="pill">Added</span>'); }); return false; } }] : []), ...(can ? [{ label: 'Plan it', fn: () => { setTimeout(() => planDialog(H.today(), 'dinner', { recipeId: r.id }), 0); } }, { label: 'Edit', fn: () => { setTimeout(() => recipeDialog(r), 0); } }] : [])] });
   X.hydrate(d);
+  d.querySelector('[data-ingall]')?.addEventListener('click', () => { const l = [...d.querySelectorAll('[data-ing]:not(:disabled)')], all = l.every(c => c.checked); l.forEach(c => { c.checked = !all; }); });
 };
 
 /* ================= wiring (called by ui.js) ================= */
