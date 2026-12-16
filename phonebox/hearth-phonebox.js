@@ -3,13 +3,30 @@
 /* Pushes your Hearth household to a PhoneBox panel running on this computer (https://github.com/ersinkoc/phonebox).
    First run:  node hearth-phonebox.js setup     (asks for the server address and household code, then shows a 6-digit pairing code
                                                     to approve in Hearth: Household > Accounts > Pair a TV)
+   Hub only (no PhoneBox on that computer): PHONEBOX=off node hearth-phonebox.js
    Then:       node hearth-phonebox.js           (pushes every minute; stop it with Ctrl+C or run it as a service)
    Values appear in PhoneBox "Pushed value" widgets with these keys:
      hearth-today (today's schedule, then the next 5 days; HEARTH_DAYS changes it, list style) · hearth-tasks (due tasks) · hearth-groceries (shopping list) · hearth-next (next event)
      hearth-<name> for each family member (their day).
    The Hearth sign-in is stored in ~/.config/hearth-phonebox/conf.json (readable only by you). It is a view-only account. */
 const fs = require('fs'), os = require('os'), path = require('path'), readline = require('readline');
-const { matches } = require('../server/board');
+const pd = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c); };
+/* copied from server/board.js so this folder works on its own */
+function matches(ev, ds) {
+  if (ds < ev.date) return false;
+  if (ev.until && ds > ev.until) return false;
+  if (ev.skip && ev.skip.includes(ds)) return false;
+  const d = pd(ds), dow = d.getDay();
+  switch (ev.repeat || 'none') {
+    case 'none': return ds === ev.date;
+    case 'daily': return true;
+    case 'weekdays': return dow >= 1 && dow <= 5;
+    case 'weekly': return ((ev.days && ev.days.length) ? ev.days : [pd(ev.date).getDay()]).includes(dow);
+    case 'monthly': return d.getDate() === pd(ev.date).getDate();
+  }
+  return false;
+}
+
 const DIR = path.join(os.homedir(), '.config', 'hearth-phonebox'), CONF = path.join(DIR, 'conf.json');
 const PB = process.env.PHONEBOX || 'http://127.0.0.1:8765';
 const pad = n => String(n).padStart(2, '0');
@@ -47,7 +64,7 @@ const startHub = () => require('http').createServer((req, res) => {
   if (u === '/' || u === '/index.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(path.join(__dirname, 'hub.html'))); }
   res.writeHead(404); res.end();
 }).on('error', e => console.error('Hub page unavailable:', e.message)).listen(HUB_PORT, HUB_HOST, () => console.log(`Hub page: http://${HUB_HOST}:${HUB_PORT}/`));
-const push = (key, o, ttl = 300) => fetch(`${PB}/api/push/${key}?ttl=${ttl}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(() => {});
+const push = (key, o, ttl = 300) => PB === 'off' ? null : fetch(`${PB}/api/push/${key}?ttl=${ttl}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(() => {});
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 function build(db) {

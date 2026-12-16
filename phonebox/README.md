@@ -54,3 +54,17 @@ Open it in a browser on the monitor and press F11 (or `chromium --kiosk http://1
 It works on any screen shape and shows "Not updating" if the bridge stops.
 
 To open it from another computer on your network, start the bridge with `HEARTH_HUB_HOST=0.0.0.0` (anyone on your network could then see the calendar), and change the port with `HEARTH_HUB_PORT`.
+
+## Run the hub on the monitor computer itself
+
+The hub talks to your Hearth server directly (for example `https://family.webb-server.website`), so it can run on any computer with Node 18, on any network. It does not need the computer that runs PhoneBox.
+
+On the monitor computer, copy the `phonebox` folder (or clone the repo), then:
+
+```sh
+cd phonebox
+node hearth-phonebox.js setup            # server address, household code, then approve the 6-digit code in Hearth
+PHONEBOX=off node hearth-phonebox.js     # hub only; open http://127.0.0.1:8790/ in the browser on that computer
+```
+
+Each computer you pair shows up as its own view-only account in Hearth > Household > Accounts, so you can remove one without affecting the others.
