@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+'use strict';
+/* Pushes your Hearth household to a PhoneBox panel running on this computer (https://github.com/ersinkoc/phonebox).
+   First run:  node hearth-phonebox.js setup     (asks for the server address and household code, then shows a 6-digit pairing code
+                                                    to approve in Hearth: Household > Accounts > Pair a TV)
+   Then:       node hearth-phonebox.js           (pushes every minute; stop it with Ctrl+C or run it as a service)
+   Values appear in PhoneBox "Pushed value" widgets with these keys:
+     hearth-today (today's schedule, list style) · hearth-tasks (due tasks) · hearth-groceries (shopping list) · hearth-next (next event)
+     hearth-<name> for each family member (their day).
+   The Hearth sign-in is stored in ~/.config/hearth-phonebox/conf.json (readable only by you). It is a view-only account. */
+const fs = require('fs'), os = require('os'), path = require('path'), readline = require('readline');
+const { matches } = require('../server/board');
+const DIR = path.join(os.homedir(), '.config', 'hearth-phonebox'), CONF = path.join(DIR, 'conf.json');
+const PB = process.env.PHONEBOX || 'http://127.0.0.1:8765';
+const pad = n => String(n).padStart(2, '0');
+const mins = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const t12 = m => { let h = Math.floor(m / 60) % 24; const mm = m % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return mm ? `${h}:${pad(mm)} ${ap}` : `${h} ${ap}`; };
+const live = l => (l || []).filter(x => x && !x.del);
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'person';
+const ask = q => new Promise(r => { const i = readline.createInterface({ input: process.stdin, output: process.stdout }); i.question(q, a => { i.close(); r(a.trim()); }); });
+const post = (url, body, hdr) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hdr }, body: JSON.stringify(body) });
+
+async function setup() {
+  const server = (await ask('Hearth server address (e.g. https://family.example.com): ')).replace(/\/+$/, '');
+  const code = await ask('6-digit household code: ');
+  let r = await post(server + '/api/pair/start', { code }); const s = await r.json();
+  if (!r.ok) throw new Error(s.error || s.message || 'Could not start pairing.');
+  console.log(`\nIn Hearth, open Household > Accounts > Pair a TV and enter:  ${s.pin}\n(waiting up to 10 minutes)`);
+  for (let i = 0; i < 200; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    r = await post(server + '/api/pair/poll', { id: s.id, secret: s.secret }); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || j.message || 'Pairing expired. Run setup again.');
+    if (j.status === 'ok') {
+      fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(CONF, JSON.stringify({ server, code, token: j.token }), { mode: 0o600 });
+      console.log('Paired. Run: node hearth-phonebox.js'); return;
+    }
+  }
+  throw new Error('Timed out waiting for approval.');
+}
+
+const push = (key, o, ttl = 300) => fetch(`${PB}/api/push/${key}?ttl=${ttl}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(() => {});
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function build(db) {
+  const now = new Date(), today = ymd(now), nowMin = now.getHours() * 60 + now.getMinutes();
+  const members = live(db.members), who = id => (members.find(m => m.id === id) || {}).name || '';
+  const evs = live(db.events).filter(e => matches(e, today)).sort((a, b) => (e => e)(a.allDay ? -1 : mins(a.start)) - (b.allDay ? -1 : mins(b.start)));
+  const when = e => e.allDay ? 'All day' : t12(mins(e.start));
+  const line = e => ({ label: `${when(e)}  ${e.title}`, value: (e.members || []).map(who).filter(Boolean).join(', ') });
+  const out = {};
+  out['hearth-today'] = { title: 'Today', value: String(evs.length), unit: evs.length === 1 ? 'event' : 'events', items: evs.map(line) };
+  const upcoming = evs.find(e => !e.allDay && mins(e.start) >= nowMin);
+  out['hearth-next'] = upcoming ? { title: 'Next up', value: t12(mins(upcoming.start)), sub: upcoming.title } : { title: 'Next up', value: 'Nothing more today' };
+  const tasks = live(db.tasks).filter(t => !t.done && t.due && t.due <= today);
+  const tw = t => (t.memberIds && t.memberIds.length ? t.memberIds : [t.memberId]).filter(Boolean);
+  out['hearth-tasks'] = { title: 'To do', value: String(tasks.length), unit: 'due', level: tasks.some(t => t.due < today) ? 'warn' : 'ok',
+    items: tasks.map(t => ({ label: t.title, value: tw(t).map(who).join(', ') || 'Anyone', level: t.due < today ? 'warn' : undefined })) };
+  const need = live(db.groceries).filter(g => !g.done);
+  out['hearth-groceries'] = { title: 'Groceries', value: String(need.length), unit: 'to buy', items: need.map(g => ({ label: g.name, value: g.qty ? String(g.qty) : '' })) };
+  for (const m of members) {
+    const mine = evs.filter(e => (e.members || []).includes(m.id)), due = tasks.filter(t => tw(t).includes(m.id));
+    out['hearth-' + slug(m.name)] = { title: m.name, value: String(mine.length), unit: mine.length === 1 ? 'event' : 'events', color: m.color,
+      items: [...mine.map(e => ({ label: `${when(e)}  ${e.title}` })), ...due.map(t => ({ label: 'To do: ' + t.title, level: t.due < today ? 'warn' : undefined }))] };
+  }
+  return out;
+}
+
+async function once(c) {
+  const r = await fetch(`${c.server}/api/h/${c.code}`, { headers: { Authorization: 'Bearer ' + c.token } });
+  if (r.status === 401 || r.status === 404) { console.error('Hearth signed this display out. Run setup again.'); process.exit(2); }
+  if (!r.ok) throw new Error('Hearth answered ' + r.status);
+  const { db } = await r.json();
+  for (const [k, v] of Object.entries(build(db))) await push(k, v);
+}
+
+(async () => {
+  if (process.argv[2] === 'setup') return setup();
+  let c; try { c = JSON.parse(fs.readFileSync(CONF, 'utf8')); } catch { console.error('Not set up yet. Run: node hearth-phonebox.js setup'); process.exit(1); }
+  for (;;) { try { await once(c); } catch (e) { console.error(new Date().toISOString(), e.message); } if (process.argv[2] === 'once') return; await new Promise(r => setTimeout(r, 60000)); }
+})().catch(e => { console.error(e.message); process.exit(1); });
