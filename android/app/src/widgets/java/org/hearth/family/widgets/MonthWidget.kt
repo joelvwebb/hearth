@@ -68,7 +68,7 @@ class MonthWidget : AppWidgetProvider() {
                 }
                 val inMonth = d.month == first.month
                 v.setTextViewText(cell, text)
-                v.setTextColor(cell, if (d == today) Color.parseColor("#006A6A") else if (inMonth) ink else muted)
+                v.setTextColor(cell, if (d == today) ctx.getColor(R.color.widget_accent) else if (inMonth) ink else muted)
                 v.setInt(cell, "setBackgroundResource", if (d == today) R.drawable.widget_today_cell else 0)
                 v.setOnClickPendingIntent(cell, WidgetGo.pending(ctx, id * 100 + i, "cal:$d"))
             }

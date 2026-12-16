@@ -55,16 +55,16 @@ function render(db, houseName, opts = {}) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(houseName || 'Hearth')}</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:#0E1514;color:#DDE4E3;font-family:"Atkinson Hyperlegible",Verdana,Arial,sans-serif;padding:2.2vh 2.5vw;overflow:hidden}
+body{background:#050506;color:#F5F5F7;font-family:"Atkinson Hyperlegible",Verdana,Arial,sans-serif;padding:2.2vh 2.5vw;overflow:hidden}
 .head{display:flex;justify-content:space-between;align-items:flex-end;height:15vh}
-.clock{font-size:11vh;font-weight:700;line-height:1}.date{font-size:3.4vh;color:#BEC9C8;margin-top:.8vh}
-.name{font-size:3vh;color:#80D5D4;font-weight:700}
+.clock{font-size:11vh;font-weight:400;letter-spacing:-.03em;line-height:1}.date{font-size:3.4vh;color:#8D8D96;margin-top:.8vh}
+.name{font-size:3vh;color:#F5F5F7;font-weight:700}
 .cols{display:flex;gap:1.2vw;height:75vh}
-.col{flex:1 1 0;min-width:0;background:#171D1D;border-top:.9vh solid #64748B;border-radius:2.4vh;padding:2vh 1.2vw;overflow:hidden}
-h2{font-size:4vh;margin:0 0 1.6vh}h3{font-size:2.6vh;color:#BEC9C8;margin:2vh 0 .8vh}
-.ev{border-left:.7vh solid #3F4948;background:#1F2828;border-radius:1.4vh;padding:1vh 1vw;margin-bottom:1vh;font-size:3vh;line-height:1.2}
-.ev span{display:block;color:#BEC9C8;font-size:2.4vh}.past{opacity:.45}.mute{color:#899392;font-size:2.8vh}
-.dinner{height:6vh;line-height:6vh;font-size:3.4vh;color:#BEC9C8}.dinner b{color:#DDE4E3}
+.col{flex:1 1 0;min-width:0;background:#121214;border:1px solid #25252A;border-top:.9vh solid #64748B;border-radius:3vh;padding:2vh 1.2vw;overflow:hidden}
+h2{font-size:4vh;margin:0 0 1.6vh}h3{font-size:2.6vh;color:#8D8D96;margin:2vh 0 .8vh}
+.ev{border-left:.7vh solid #3A3A40;background:#1A1A1D;border-radius:2vh;padding:1vh 1vw;margin-bottom:1vh;font-size:3vh;line-height:1.2}
+.ev span{display:block;color:#8D8D96;font-size:2.4vh}.past{opacity:.45}.mute{color:#6E6E77;font-size:2.8vh}
+.dinner{height:6vh;line-height:6vh;font-size:3.4vh;color:#8D8D96}.dinner b{color:#F5F5F7}
 </style></head><body>
 <div class="head"><div><div class="clock">${esc(clock)}</div><div class="date">${esc(dateLine)}</div></div><div class="name">${esc(houseName || 'Hearth')}</div></div>
 <div class="cols">${cols}</div>

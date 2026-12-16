@@ -1,1 +1,1 @@
-<resources><color name="widget_bg">#FAFDFC</color><color name="widget_ink">#161D1C</color><color name="widget_muted">#3F4948</color></resources>
+<resources><color name="widget_bg">#121214</color><color name="widget_ink">#F5F5F7</color><color name="widget_muted">#8D8D96</color><color name="widget_line">#2A2A2F</color><color name="widget_chip">#1FFFFFFF</color><color name="widget_track">#26FFFFFF</color><color name="widget_accent">#FFFFFF</color><color name="widget_over">#FF6B6B</color></resources>

@@ -32,7 +32,7 @@ const blank = () => Object.fromEntries(H.COLS.map(c => [c, []]));
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 H.db = Object.assign(blank(), load('hearth.db', {}));
 H.cfg = Object.assign({ setup:false, name:'', url:'', code:'', token:'', user:null, role:'' }, load('hearth.cfg', {}));
-H.prefs = Object.assign({ theme: /[?&]tv=1/.test(location.search) ? 'dark' : 'auto', tvIdle:0, view:'today', calMode: innerWidth < 760 ? 'day' : 'week', anchor:H.today(), hidden:[], budgetPeriod:'month', tvWeek:false, chatSeen:0, payAnchor:H.today(), wake:[420, 1320], moneyMonth:H.today(), hoursAnchor:H.today(), timer:null }, load('hearth.prefs', {}));
+H.prefs = Object.assign({ theme: 'dark', tvIdle:0, view:'today', calMode: innerWidth < 760 ? 'day' : 'week', anchor:H.today(), hidden:[], budgetPeriod:'month', tvWeek:false, chatSeen:0, payAnchor:H.today(), wake:[420, 1320], moneyMonth:H.today(), hoursAnchor:H.today(), timer:null }, load('hearth.prefs', {}));
 H.sync = { state: H.cfg.code ? 'idle' : 'off', last: 0, error: '' };
 H.tv = /[?&]tv=1/.test(location.search);
 H.dream = /[?&]dream=1/.test(location.search);   // opened by the Android TV screen saver
