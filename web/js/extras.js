@@ -125,9 +125,10 @@ H.weatherRefresh = async (force) => {
   if (!force && cur && Date.now() - cur.at < 20 * 60e3) return;
   wxBusy = true; const u = units();
   try {
-    const q = `latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=${u.t}&wind_speed_unit=${u.w}&timezone=auto&forecast_days=7`;
+    const q = `latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation&hourly=temperature_2m,weather_code,precipitation_probability,is_day,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=${u.t}&wind_speed_unit=${u.w}&timezone=auto&forecast_days=7`;
     const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q); if (!r.ok) throw 0;
     const d = await r.json(); d.at = Date.now(); d.key = pl.lat + ',' + pl.lon + u.t; localStorage.setItem(WKEY, JSON.stringify(d));
+    await alertsFetch(pl);
     if (!document.querySelector('dialog[open]')) H.render('remote');
   } catch {} wxBusy = false;
 };
@@ -136,6 +137,42 @@ X.geocode = async name => {
   return ((await r.json()).results || []).map(x => ({ name: [x.name, x.admin1, x.country_code].filter(Boolean).join(', '), lat: +x.latitude.toFixed(3), lon: +x.longitude.toFixed(3) }));
 };
 const deg = n => Math.round(n) + '°';
+const isNight = w => Date.now() < new Date(w.daily.sunrise[0]).getTime() || Date.now() > new Date(w.daily.sunset[0]).getTime();
+const daylight = w => { const r = new Date(w.daily.sunrise[0]).getTime(), t = new Date(w.daily.sunset[0]).getTime(); return Math.round(Math.max(0, Math.min(1, (Date.now() - r) / (t - r || 1))) * 100); };
+/* ---- Weather warnings: National Weather Service alerts (US places) plus heads-ups worked out from the forecast ---- */
+const AKEY = 'hearth.wxa', RANK = { warn: 0, watch: 1, info: 2 };
+async function alertsFetch(pl) {
+  if (!/, US$/.test(pl.name)) { localStorage.removeItem(AKEY); return; }
+  try {
+    const r = await fetch(`https://api.weather.gov/alerts/active?point=${pl.lat},${pl.lon}`, { headers: { Accept: 'application/geo+json' } }); if (!r.ok) throw 0;
+    const list = ((await r.json()).features || []).map(f => f.properties).map(p => ({ sev: /Warning|Emergency/.test(p.event) || /Extreme|Severe/.test(p.severity) ? 'warn' : /Watch|Advisory|Statement/.test(p.event) || p.severity === 'Moderate' ? 'watch' : 'info', title: p.event, detail: p.headline || '', until: p.ends || p.expires || '', src: 'National Weather Service' }));
+    localStorage.setItem(AKEY, JSON.stringify({ key: pl.lat + ',' + pl.lon, at: Date.now(), list }));
+  } catch {}
+}
+const nwsAlerts = () => { try { const j = JSON.parse(localStorage.getItem(AKEY) || 'null'), pl = H.weatherPlace(); return j && pl && j.key === pl.lat + ',' + pl.lon && Date.now() - j.at < 3 * 3600e3 ? j.list : []; } catch { return []; } };
+const derivedAlerts = () => {
+  const w = H.weather(); if (!w) return []; const f = units().t === 'fahrenheit', hr = w.hourly, idx = hr.time.findIndex(t => new Date(t) >= Date.now() - 36e5); if (idx < 0) return [];
+  const end = Math.min(hr.time.length, idx + 24), codes = new Set(); let tmin = 1e9, tmax = -1e9, gust = 0;
+  for (let i = idx; i < end; i++) { codes.add(hr.weather_code[i]); tmin = Math.min(tmin, hr.temperature_2m[i]); tmax = Math.max(tmax, hr.temperature_2m[i]); gust = Math.max(gust, (hr.wind_gusts_10m || [])[i] || 0); }
+  const has = (...c) => c.some(x => codes.has(x)), out = [], add = (sev, title, detail) => out.push({ sev, title, detail, until: '', src: 'Forecast' });
+  if (has(95, 96, 99)) add('warn', 'Thunderstorms expected', 'Storms are in the forecast for the next 24 hours.');
+  if (has(56, 57, 66, 67)) add('warn', 'Freezing rain expected', 'Roads and walkways may ice over.');
+  if (has(75, 86)) add('watch', 'Heavy snow expected', 'Allow extra time to get around.'); else if (has(71, 73, 77, 85)) add('info', 'Snow expected', 'Snow is in the forecast for the next 24 hours.');
+  if (has(65, 82)) add('watch', 'Heavy rain expected', 'Watch for standing water.');
+  if (tmin <= (f ? 10 : -12)) add('watch', 'Dangerously cold', `Down to ${deg(tmin)} in the next 24 hours.`);
+  if (tmax >= (f ? 95 : 35)) add('watch', 'Extreme heat', `Up to ${deg(tmax)} in the next 24 hours.`);
+  if (gust >= (f ? 45 : 72)) add('watch', 'Strong wind gusts', `Gusts up to ${Math.round(gust)} ${units().ws}.`);
+  return out;
+};
+X.alerts = () => nwsAlerts().concat(derivedAlerts().filter(d => !nwsAlerts().some(n => n.sev !== 'info'))).sort((a, b) => RANK[a.sev] - RANK[b.sev]);
+const untilTxt = iso => { const d = new Date(iso); if (!iso || isNaN(d)) return ''; return 'until ' + H.fmtDate(H.ymd(d), { weekday: 'short' }) + ' ' + H.t12(d.getHours() * 60 + d.getMinutes()); };
+/** A bar that is hard to miss: red for warnings, amber for watches and advisories, blue for notices. */
+X.alertBar = tv => {
+  const list = X.alerts().filter(a => a.sev !== 'info' || tv); if (!list.length) return '';
+  const top = list[0], one = a => `<span class="wxa-t"><b>${e(a.title)}</b>${untilTxt(a.until) ? ` <em>${untilTxt(a.until)}</em>` : ''}</span>`;
+  return `<div class="wxal ${top.sev}${tv ? ' tv' : ''}" role="alert"><span class="wxa-i" aria-hidden="true">${top.sev === 'warn' ? '⚠️' : top.sev === 'watch' ? '⚠' : 'ℹ️'}</span><div class="wxa-b">${list.slice(0, tv ? 3 : 2).map(one).join('')}${list.length > (tv ? 3 : 2) ? `<span class="wxa-t"><em>+${list.length - (tv ? 3 : 2)} more</em></span>` : ''}</div>${tv ? '' : `<span class="wxa-d">${e(top.detail || '')}</span>`}</div>`;
+};
+X.alertLevel = () => (X.alerts()[0] || {}).sev || '';
 const sun = iso => { const d = new Date(iso); return isNaN(d) ? '' : H.t12(d.getHours() * 60 + d.getMinutes()); };
 /** Current conditions as a compact block; `rich` adds the next hours and a short forecast. */
 X.weatherBlock = (rich) => {
@@ -145,11 +182,11 @@ X.weatherBlock = (rich) => {
   let more = '';
   if (rich) {
     const now = new Date(), idx = w.hourly.time.findIndex(t => new Date(t) >= new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()));
-    const hrs = idx < 0 ? [] : [1, 2, 3, 4, 5, 6].map(i => idx + i * (rich === 'tv' ? 2 : 1)).filter(i => i < w.hourly.time.length);
+    const hrs = idx < 0 ? [] : (rich === 'tv' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6]).map(i => idx + i * (rich === 'tv' ? 2 : 1)).filter(i => i < w.hourly.time.length);
     more = `<div class="wxh">${hrs.map(i => `<div><span>${H.t12(new Date(w.hourly.time[i]).getHours() * 60).replace(':00', '')}</span>${H.wxIcon(w.hourly.weather_code[i], !!w.hourly.is_day[i])}<b>${deg(w.hourly.temperature_2m[i])}</b>${w.hourly.precipitation_probability[i] >= 30 ? `<i>${w.hourly.precipitation_probability[i]}%</i>` : ''}</div>`).join('')}</div>`;
   }
   return `<div class="wxb" data-wx="${kind}"${rich === 'tv' ? '' : ' data-act="wx-open" role="link" title="Open the forecast source (Open-Meteo)" style="cursor:pointer"'}>${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
-    <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}${rich === true ? X.forecast() : ''}</div>`;
+    <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span class="wxbar${isNight(w) ? ' night' : ''}" style="--p:${daylight(w)}%" aria-hidden="true"><i></i></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}${rich === true ? X.forecast() : ''}</div>`;
 };
 /** One line for the Android home-screen widget. */
 X.weatherLine = () => { const w = H.weather(); if (!w) return ''; const c = w.current, rain = w.daily.precipitation_probability_max[0];
@@ -160,7 +197,7 @@ const emo = (code, day = true) => EMO[wxInfo(code)[1]](day);
 X.weatherUrl = () => { const pl = H.weatherPlace(); return pl ? `https://open-meteo.com/en/docs#latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto` : ''; };
 /** Everything the dedicated Android weather widget draws. */
 X.weatherSnap = () => { const w = H.weather(), pl = H.weatherPlace(); if (!w || !pl) return null; const c = w.current, d = w.daily;
-  return { place: pl.name.split(',')[0], temp: deg(c.temperature_2m), cond: wxInfo(c.weather_code)[0], emoji: emo(c.weather_code, !!c.is_day), feels: deg(c.apparent_temperature), hi: deg(d.temperature_2m_max[0]), lo: deg(d.temperature_2m_min[0]), rain: d.precipitation_probability_max[0] || 0, sunrise: sun(d.sunrise[0]), sunset: sun(d.sunset[0]), url: X.weatherUrl(), at: w.at,
+  return { place: pl.name.split(',')[0], temp: deg(c.temperature_2m), cond: wxInfo(c.weather_code)[0], emoji: emo(c.weather_code, !!c.is_day), feels: deg(c.apparent_temperature), hi: deg(d.temperature_2m_max[0]), lo: deg(d.temperature_2m_min[0]), rain: d.precipitation_probability_max[0] || 0, sunrise: sun(d.sunrise[0]), sunset: sun(d.sunset[0]), url: X.weatherUrl(), at: w.at, alerts: X.alerts().filter(x => x.sev !== 'info').map(x => x.title),
     days: d.time.slice(0, 5).map((t, i) => ({ d: i === 0 ? 'Today' : H.fmtDate(t, { weekday: 'short' }), emoji: emo(d.weather_code[i], true), hi: deg(d.temperature_2m_max[i]), lo: deg(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i] || 0 })) }; };
 X.weatherKind = () => { const w = H.weather(); if (!w) return ''; return wxInfo(w.current.weather_code)[1] + (w.current.is_day ? ' day' : ' night'); };
 X.forecast = () => {

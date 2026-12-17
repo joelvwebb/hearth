@@ -46,6 +46,17 @@ class WeatherWidget : AppWidgetProvider() {
                     t.setSpan(RelativeSizeSpan(0.9f), rainAt, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     v.setTextViewText(d, t)
                 }
+                val al = w.optJSONArray("alerts")
+                if (al != null && al.length() > 0) {
+                    val names = (0 until al.length()).joinToString(" · ") { al.optString(it) }
+                    v.setTextViewText(R.id.src, "⚠ $names")
+                    v.setTextColor(R.id.src, 0xFFFF6B6B.toInt())
+                    v.setTextViewTextSize(R.id.src, android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+                } else {
+                    v.setTextViewText(R.id.src, "Open-Meteo")
+                    v.setTextColor(R.id.src, ctx.getColor(R.color.widget_muted))
+                    v.setTextViewTextSize(R.id.src, android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
+                }
                 val url = w.optString("url")
                 v.setOnClickPendingIntent(R.id.root, if (url.startsWith("https://"))
                     PendingIntent.getActivity(ctx, 7, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

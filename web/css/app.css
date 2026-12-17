@@ -655,7 +655,6 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 /* TV header: rain chance and sun times sit under the hourly strip */
 .tvwx .wxb{flex-wrap:wrap;row-gap:.5vh}
 .tvwx .wxx{flex-basis:100%;display:flex;gap:.3vh 1.4vw;margin:0;padding:0;border:0;font-size:2.2vh;justify-content:flex-end}
-.tvwx .wxx span:nth-child(2){display:none}
 /* Daily forecast: chance of rain under each day */
 .wxd em{font-style:normal;color:#5B9DFF;font-size:.72rem;font-weight:600}
 .wxb>.wxd{flex-basis:100%;margin:8px 0 0;overflow-x:auto;scrollbar-width:none}
@@ -681,3 +680,36 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .tvchip>span{color:var(--ink2);font-size:1.9vh}
 .tvchip.prj .tvprog{position:absolute;left:0;right:0;bottom:0;height:.7vh}
 .tvlate{color:var(--bad);font-size:.6em;margin-left:.6vw}
+
+/* ---------- Weather alerts ---------- */
+.wxal{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 18px;border-radius:var(--r);border:1px solid;font-weight:600}
+.wxal.warn{background:#4a1014;border-color:#ff5c5c;color:#ffdada}.wxal.watch{background:#43300a;border-color:#ffb84d;color:#ffe9c2}.wxal.info{background:#0f2a4a;border-color:#5b9dff;color:#d6e6ff}
+.wxa-i{font-size:1.5rem;line-height:1}.wxa-b{display:flex;flex-wrap:wrap;gap:4px 18px;flex:1}.wxa-t em{font-style:normal;font-weight:400;opacity:.85}.wxa-d{font-weight:400;font-size:.85rem;opacity:.85;flex:1 1 100%}
+.wxal.warn .wxa-i{animation:alertpulse 1.6s ease-in-out infinite}
+@keyframes alertpulse{50%{transform:scale(1.25)}}
+.wxal.tv{margin:0 0 1.2vh;padding:1.4vh 2vw;border-radius:99px;font-size:3.4vh;gap:1.4vw}.wxal.tv .wxa-i{font-size:4vh}
+.wxal.tv.warn{animation:alertglow 2s ease-in-out infinite}
+@keyframes alertglow{50%{box-shadow:0 0 5vh rgba(255,92,92,.65);background:#62161b}}
+.tvboard[data-alert=warn]::after,.tvboard[data-alert=watch]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:0;box-shadow:inset 0 0 9vh rgba(255,92,92,.35);animation:alertedge 3s ease-in-out infinite}
+.tvboard[data-alert=watch]::after{box-shadow:inset 0 0 8vh rgba(255,184,77,.28)}
+@keyframes alertedge{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.wxal.warn .wxa-i,.wxal.tv.warn,.tvboard[data-alert]::after{animation:none}}
+
+/* ---------- TV weather bar: fills the header ---------- */
+.wxbar{display:none}
+.tvwx{flex:1;min-width:0;margin-left:2vw!important;margin-right:5.5rem!important}
+.tvwx .wxb{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:2.2vw;row-gap:.8vh;width:100%}
+.tvwx .wxb>.wxi{width:9vh;height:9vh}
+.tvwx .wxt{grid-column:1;flex-direction:column}.tvwx .wxt b{font-size:8vh}.tvwx .wxt span{font-size:2.4vh}
+.tvwx .wxb>.wxi{display:none}
+.tvwx .wxs{grid-column:2;font-size:2.6vh;gap:.4vh}
+.tvwx .wxh{grid-column:3;display:flex;gap:.8vw;margin:0;width:100%}.tvwx .wxh>div{flex:1;min-width:0;font-size:2vh;padding:1vh .4vw;border-radius:2vh}.tvwx .wxh .wxi{width:4.6vh;height:4.6vh}.tvwx .wxh b{font-size:2.3vh}.tvwx .wxh i{font-size:1.7vh}
+.tvwx .wxx{grid-column:1/-1;display:flex;align-items:center;gap:1.6vw;font-size:2.3vh;margin:0;justify-content:flex-start}
+.tvwx .wxx .wxbar{display:block;flex:1;min-width:8vw;height:1vh;border-radius:1vh;background:rgba(255,255,255,.12);position:relative;overflow:visible}
+.tvwx .wxx .wxbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:1vh;background:linear-gradient(90deg,#ff9d4d,#ffc857)}
+.tvwx .wxx .wxbar i::after{content:"";position:absolute;right:-1.2vh;top:50%;width:2.4vh;height:2.4vh;margin-top:-1.2vh;border-radius:50%;background:#ffc857;box-shadow:0 0 2vh #ffc857}
+.tvwx .wxx span:nth-child(2){display:none}
+.tvboard .tvh>div:first-child{flex:0 0 24vw;width:24vw}
+.tvwx{margin-right:4.2vw!important}
+.tvwx .wxh span{white-space:nowrap;font-size:1.7vh}
+.tvwx .wxx .wxbar.night i{opacity:.35}.tvwx .wxx .wxbar.night i::after{display:none}
