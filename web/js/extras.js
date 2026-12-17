@@ -138,7 +138,7 @@ X.geocode = async name => {
 const deg = n => Math.round(n) + '°';
 /** Current conditions as a compact block; `rich` adds the next hours and a short forecast. */
 X.weatherBlock = (rich) => {
-  const w = H.weather(), pl = H.weatherPlace(); if (!pl) return '';
+  const w = H.weather(), pl = H.weatherPlace(); if (!pl) return rich === 'tv' ? '<span class="muted" style="font-size:2.2vh">Add a town in Household &rsaquo; Weather to show the weather here</span>' : '';
   if (!w) return `<div class="wxb"><span class="muted small">Loading the weather for ${e(pl.name)}…</span></div>`;
   const c = w.current, day = !!c.is_day, [label, kind] = wxInfo(c.weather_code), hi = w.daily.temperature_2m_max[0], lo = w.daily.temperature_2m_min[0], rain = w.daily.precipitation_probability_max[0];
   let more = '';
