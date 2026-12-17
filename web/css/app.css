@@ -709,7 +709,12 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .tvwx .wxx .wxbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:1vh;background:linear-gradient(90deg,#ff9d4d,#ffc857)}
 .tvwx .wxx .wxbar i::after{content:"";position:absolute;right:-1.2vh;top:50%;width:2.4vh;height:2.4vh;margin-top:-1.2vh;border-radius:50%;background:#ffc857;box-shadow:0 0 2vh #ffc857}
 .tvwx .wxx span:nth-child(2){display:none}
-.tvboard .tvh>div:first-child{flex:0 0 24vw;width:24vw}
+.tvboard .tvh>div:first-child{flex:0 0 auto;width:auto;max-width:34vw}
 .tvwx{margin-right:4.2vw!important}
 .tvwx .wxh span{white-space:nowrap;font-size:1.7vh}
 .tvwx .wxx .wxbar.night i{opacity:.35}.tvwx .wxx .wxbar.night i::after{display:none}
+/* TV header stays compact so the family cards keep their height */
+.tvwx .wxt b{font-size:6vh}.tvwx .wxt span{font-size:2vh}.tvwx .wxs{font-size:2.2vh}
+.tvwx .wxb{row-gap:.3vh}
+.tvwx .wxh>div{padding:.5vh .3vw;border-radius:1.6vh;font-size:1.7vh}.tvwx .wxh .wxi{width:3.6vh;height:3.6vh}.tvwx .wxh b{font-size:2vh}.tvwx .wxh span{font-size:1.5vh}
+.tvwx .wxx{font-size:1.9vh}
