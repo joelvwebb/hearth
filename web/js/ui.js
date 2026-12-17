@@ -153,7 +153,7 @@ const opts = (list, sel) => list.map(([v, l]) => `<option value="${v}" ${v === s
 const num = v => (v === '' || v == null ? '' : +v);
 const pressed = (arr, id) => arr.includes(id);
 const tog = (id, label, on, c) => `<button type="button" class="chip" ${c ? `style="--c:${c}"` : ''} data-tog data-id="${id}" aria-pressed="${on}">${e(label)}</button>`;
-const picked = (d, sel) => [...d.querySelectorAll(sel + '[aria-pressed=true]')].map(b => b.dataset.id);
+const picked = (d, sel) => [...d.querySelectorAll(sel + '[aria-pressed=true]')].filter(b => !b.hasAttribute('data-any')).map(b => b.dataset.id);
 const cats = type => [['', 'No category']].concat(H.list('categories').filter(c => !type || c.type === type).map(c => [c.id, c.name]));
 
 /* ---------- event dialog ---------- */
@@ -229,11 +229,16 @@ function logDialog(pre = {}) {
 function taskDialog(t, preset = {}) {
   t = t || Object.assign({ title:'', memberId:'', due:'', repeat:'', projectId:'' }, preset); const edit = !!t.id;
   const d = modal({ title: edit ? 'Edit task' : 'New task', body: `${field('Task', `<input type="text" name="title" value="${e(t.title)}" required>`)}<div class="row">${field('Due', `<input type="date" name="due" value="${t.due || ''}">`)}</div>
-    <div class="f"><span>For (pick one or more, or none for anyone)</span><div class="chips" data-who style="margin-top:6px">${H.list('members').map(m => tog(m.id, m.name, H.taskWho(t).includes(m.id), m.color)).join('')}</div></div>
+    <div class="f"><span>Who is it for? Anyone, one person, or several</span><div class="chips" data-who style="margin-top:6px"><button type="button" class="chip" data-tog data-any aria-pressed="${!H.taskWho(t).length}">Anyone</button>${H.list('members').map(m => tog(m.id, m.name, H.taskWho(t).includes(m.id), m.color)).join('')}</div></div>
     <div class="row">${field('Repeats (for chores)', `<select name="repeat">${opts([['','Does not repeat'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']], t.repeat)}</select>`)}${field('Project', `<select name="projectId"><option value="">None</option>${opts(H.list('projects').map(p => [p.id, p.title]), t.projectId)}</select>`)}</div>${H.X.filesField(t.id || '')}`,
     buttons: edit ? [{ label:'Delete', cls:'danger ghost', fn: () => H.del('tasks', t.id) }] : [],
     onSave: (fd, dd) => H.X.adopt(dd, H.put('tasks', Object.assign({ done:false }, t, { title: fd.get('title').trim(), memberIds: picked(dd, '[data-who] [data-tog]'), memberId: picked(dd, '[data-who] [data-tog]')[0] || '', due: fd.get('due'), repeat: fd.get('repeat'), projectId: fd.get('projectId') }))) });
   H.X.wireFiles(d, t.id || '');
+  // "Anyone" and named people exclude each other; the generic chip handler flips the chip first, so settle afterwards.
+  d.addEventListener('click', ev => { const c = ev.target.closest('[data-who] [data-tog]'); if (!c) return; setTimeout(() => {
+    const any = d.querySelector('[data-who] [data-any]'), ppl = [...d.querySelectorAll('[data-who] [data-tog]:not([data-any])')], on = x => x.getAttribute('aria-pressed') === 'true';
+    if (c === any) { if (on(any)) ppl.forEach(x => x.setAttribute('aria-pressed', 'false')); else any.setAttribute('aria-pressed', 'true'); }
+    else any.setAttribute('aria-pressed', ppl.some(on) ? 'false' : 'true'); }, 0); });
 }
 function txDialog(x, type) {
   x = x || { type: type || 'out', amount:'', date: H.today(), cat:'', memberId:'', note:'' }; const edit = !!x.id;
