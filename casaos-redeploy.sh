@@ -1,0 +1,21 @@
+#!/bin/sh
+# Rebuild Hearth from the source in this folder and replace the running container, keeping it a CasaOS-managed app.
+# Run on the server:  sh /DATA/AppData/hearth-src/casaos-redeploy.sh
+# (CasaOS keeps its own copy of the app file where this user cannot read it, so the container is recreated here with the same settings and labels.)
+set -e
+cd "$(dirname "$0")"
+docker build -q -t hearth:latest .
+docker rm -f hearth >/dev/null 2>&1 || true
+docker run -d --name hearth --restart unless-stopped -p 8787:8787 \
+  -e HEARTH_SECRET=auto -e TRUST_PROXY=1 -e HEARTH_OPEN_SIGNUP=0 \
+  -v /DATA/AppData/hearth/data:/data -v /DATA/AppData/hearth/config:/config \
+  --label icon=https://family.webb-server.website/icon-512.png \
+  --label com.docker.compose.project=hearth --label com.docker.compose.service=hearth \
+  --label com.docker.compose.project.config_files=/var/lib/casaos/apps/hearth/docker-compose.yml \
+  --label com.docker.compose.project.working_dir=/var/lib/casaos/apps/hearth \
+  --label com.docker.compose.container-number=1 --label com.docker.compose.oneoff=False \
+  --label com.docker.compose.version= --label com.docker.compose.depends_on= \
+  --label com.docker.compose.config-hash=b069ffc706be1065e1ef5300f96680121e937625876d15f42c2b580cfd4ca171 \
+  --label "com.docker.compose.image=$(docker image inspect -f '{{.Id}}' hearth:latest)" \
+  hearth:latest >/dev/null
+echo "Hearth restarted"

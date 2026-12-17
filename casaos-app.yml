@@ -1,0 +1,61 @@
+# Hearth as a CasaOS-managed app, so the dashboard shows its name and logo.
+#
+# Import it in CasaOS: App Store > Custom Install > Import (top right) > paste this file.
+# It uses the image already built on the server (hearth:latest) and the same data folders,
+# so nothing is lost. Stop the old container first, or the names will clash:
+#   cd /DATA/AppData/hearth-src && docker compose down
+# After this, deploy updates with:  sh /DATA/AppData/hearth-src/casaos-redeploy.sh
+name: hearth
+services:
+  hearth:
+    image: hearth:latest
+    container_name: hearth
+    restart: unless-stopped
+    ports:
+      - target: 8787
+        published: "8787"
+        protocol: tcp
+    environment:
+      HEARTH_SECRET: auto
+      TRUST_PROXY: "1"
+      HEARTH_OPEN_SIGNUP: "0"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/hearth/data
+        target: /data
+      - type: bind
+        source: /DATA/AppData/hearth/config
+        target: /config
+    x-casaos:
+      envs:
+        - container: HEARTH_SECRET
+          description:
+            en_us: Encryption key. "auto" makes one on first start, or paste your own (24+ characters).
+      ports:
+        - container: "8787"
+          description:
+            en_us: Hearth web address
+      volumes:
+        - container: /data
+          description:
+            en_us: Household data (encrypted)
+        - container: /config
+          description:
+            en_us: Generated key
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: hearth
+  author: Hearth
+  category: Productivity
+  description:
+    en_us: A family calendar and household manager for schedules, tasks, groceries, meals and budget.
+  icon: https://family.webb-server.website/icon-512.png
+  index: /
+  port_map: "8787"
+  scheme: http
+  tagline:
+    en_us: Family calendar and household manager
+  title:
+    en_us: Hearth
