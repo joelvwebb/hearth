@@ -181,11 +181,12 @@ X.weatherBlock = (rich) => {
   const c = w.current, day = !!c.is_day, [label, kind] = wxInfo(c.weather_code), hi = w.daily.temperature_2m_max[0], lo = w.daily.temperature_2m_min[0], rain = w.daily.precipitation_probability_max[0];
   let more = '';
   if (rich) {
+    const inApp = !!window.HearthNative;
     const now = new Date(), idx = w.hourly.time.findIndex(t => new Date(t) >= new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()));
-    const hrs = idx < 0 ? [] : (rich === 'tv' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6]).map(i => idx + i * (rich === 'tv' ? 2 : 1)).filter(i => i < w.hourly.time.length);
-    more = `<div class="wxh">${hrs.map(i => `<div><span>${H.t12(new Date(w.hourly.time[i]).getHours() * 60).replace(':00', '')}</span>${H.wxIcon(w.hourly.weather_code[i], !!w.hourly.is_day[i])}<b>${deg(w.hourly.temperature_2m[i])}</b>${w.hourly.precipitation_probability[i] >= 30 ? `<i>${w.hourly.precipitation_probability[i]}%</i>` : ''}</div>`).join('')}</div>`;
+    const hrs = idx < 0 ? [] : (rich === 'tv' ? [1, 2, 3, 4, 5, 6, 7, 8] : inApp ? Array.from({ length: 48 }, (_, k) => k + 1) : [1, 2, 3, 4, 5, 6]).map(i => idx + i * (rich === 'tv' ? 2 : 1)).filter(i => i < w.hourly.time.length);
+    more = `<div class="wxh">${hrs.map(i => `<div><span>${new Date(w.hourly.time[i]).getHours() === 0 && inApp ? H.fmtDate(w.hourly.time[i].slice(0, 10), { weekday: 'short' }) : H.t12(new Date(w.hourly.time[i]).getHours() * 60).replace(':00', '')}</span>${H.wxIcon(w.hourly.weather_code[i], !!w.hourly.is_day[i])}<b>${deg(w.hourly.temperature_2m[i])}</b>${w.hourly.precipitation_probability[i] >= 30 ? `<i>${w.hourly.precipitation_probability[i]}%</i>` : ''}</div>`).join('')}</div>`;
   }
-  return `<div class="wxb" data-wx="${kind}"${rich === 'tv' ? '' : ' data-act="wx-open" role="link" title="Open the forecast source (Open-Meteo)" style="cursor:pointer"'}>${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
+  return `<div class="wxb" data-wx="${kind}"${rich === 'tv' || window.HearthNative ? '' : ' data-act="wx-open" role="link" title="Open the forecast source (Open-Meteo)" style="cursor:pointer"'}>${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
     <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span class="wxbar${isNight(w) ? ' night' : ''}" style="--p:${daylight(w)}%" aria-hidden="true"><i></i></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}${rich === true ? X.forecast() : ''}</div>`;
 };
 /** One line for the Android home-screen widget. */
