@@ -226,6 +226,14 @@ function logDialog(pre = {}) {
     <div class="row">${field('Time need', `<select name="needId"><option value="">None</option>${opts(H.list('needs').map(n => [n.id, n.title]), pre.need)}</select>`)}${field('Job', `<select name="jobId"><option value="">None</option>${opts(H.list('jobs').map(j => [j.id, j.name]))}</select>`)}</div>${field('Note', `<input type="text" name="note">`)}`,
     onSave: fd => H.put('logs', { memberId: fd.get('memberId'), date: fd.get('date'), min: Math.round(+fd.get('hours') * 60), needId: fd.get('needId'), jobId: fd.get('jobId'), note: fd.get('note') }) });
 }
+/** The quick-add bar's "For" chips: Anyone and named people exclude each other; any number of people can be picked. */
+document.addEventListener('click', ev => {
+  const c = ev.target.closest('[data-qwho] [data-tog]'); if (!c) return;
+  const box = c.closest('[data-qwho]'), any = box.querySelector('[data-any]'), ppl = [...box.querySelectorAll('[data-tog]:not([data-any])')], on = x => x.getAttribute('aria-pressed') === 'true';
+  c.setAttribute('aria-pressed', String(!on(c)));
+  if (c === any) { if (on(any)) ppl.forEach(x => x.setAttribute('aria-pressed', 'false')); else any.setAttribute('aria-pressed', 'true'); }
+  else any.setAttribute('aria-pressed', String(!ppl.some(on)));
+});
 function taskDialog(t, preset = {}) {
   t = t || Object.assign({ title:'', memberId:'', due:'', repeat:'', projectId:'' }, preset); const edit = !!t.id;
   const d = modal({ title: edit ? 'Edit task' : 'New task', body: `${field('Task', `<input type="text" name="title" value="${e(t.title)}" required>`)}<div class="row">${field('Due', `<input type="date" name="due" value="${t.due || ''}">`)}</div>
@@ -473,7 +481,7 @@ Object.assign(C, {
 Object.assign(F, {
   chat: (f, fd) => { const t = fd.get('text').trim(), me = H.me(); if (t) H.put('chat', { text: t, by: me.id, byName: me.name }); },
   idea: (f, fd) => { const me = H.me(); H.put('suggestions', { kind: fd.get('kind'), text: fd.get('text').trim(), status:'open', reply:'', by: me.id, byName: me.name }); toast('Suggestion sent'); },
-  'task-quick': (f, fd) => { H.put('tasks', { title: fd.get('title').trim(), memberIds: fd.get('who') ? [fd.get('who')] : [], memberId: fd.get('who'), due: fd.get('due'), repeat:'', done:false, projectId:'' }); },
+  'task-quick': (f, fd) => { const who = picked(f, '[data-qwho] [data-tog]'); H.put('tasks', { title: fd.get('title').trim(), memberIds: who, memberId: who[0] || '', due: fd.get('due'), repeat:'', done:false, projectId:'' }); },
   grocery: (f, fd) => { H.put('groceries', { name: fd.get('name').trim(), qty: +fd.get('qty') || 1, aisle: fd.get('aisle'), price: +fd.get('price') || 0, done:false }); },
   'ob-people': (f, fd) => { const used = H.list('members').length; [1, 2, 3, 4, 5, 6].forEach(i => { const n = (fd.get('n' + i) || '').trim(); if (n) H.put('members', { name: n, role: fd.get('r' + i), color: H.PALETTE[(used + i - 1) % 8] }); }); H.cfg.setup = true; H.saveCfg(); P.view = 'calendar'; H.savePrefs(); H.render(); },
   'ob-signin': async (f, fd) => { ob.email = fd.get('email'); try { await H.login(ob.email, fd.get('password')); await finishAuth(); } catch (er) { ob.msg = er.message; draw(); } },
