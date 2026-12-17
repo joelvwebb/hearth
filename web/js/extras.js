@@ -136,6 +136,7 @@ X.geocode = async name => {
   return ((await r.json()).results || []).map(x => ({ name: [x.name, x.admin1, x.country_code].filter(Boolean).join(', '), lat: +x.latitude.toFixed(3), lon: +x.longitude.toFixed(3) }));
 };
 const deg = n => Math.round(n) + '°';
+const sun = iso => { const d = new Date(iso); return isNaN(d) ? '' : H.t12(d.getHours() * 60 + d.getMinutes()); };
 /** Current conditions as a compact block; `rich` adds the next hours and a short forecast. */
 X.weatherBlock = (rich) => {
   const w = H.weather(), pl = H.weatherPlace(); if (!pl) return rich === 'tv' ? '<span class="muted" style="font-size:2.2vh">Add a town in Household &rsaquo; Weather to show the weather here</span>' : '';
@@ -148,11 +149,12 @@ X.weatherBlock = (rich) => {
     more = `<div class="wxh">${hrs.map(i => `<div><span>${H.t12(new Date(w.hourly.time[i]).getHours() * 60).replace(':00', '')}</span>${H.wxIcon(w.hourly.weather_code[i], !!w.hourly.is_day[i])}<b>${deg(w.hourly.temperature_2m[i])}</b>${w.hourly.precipitation_probability[i] >= 30 ? `<i>${w.hourly.precipitation_probability[i]}%</i>` : ''}</div>`).join('')}</div>`;
   }
   return `<div class="wxb" data-wx="${kind}">${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
-    <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain >= 20 ? `${rain}% rain` : `Feels ${deg(c.apparent_temperature)}`}</span></div>${more}</div>`;
+    <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}</div>`;
 };
 /** One line for the Android home-screen widget. */
 X.weatherLine = () => { const w = H.weather(); if (!w) return ''; const c = w.current, rain = w.daily.precipitation_probability_max[0];
-  return `${deg(c.temperature_2m)} ${wxInfo(c.weather_code)[0]} · H ${deg(w.daily.temperature_2m_max[0])} L ${deg(w.daily.temperature_2m_min[0])}${rain >= 20 ? ` · ${rain}% rain` : ''}`; };
+  return `${deg(c.temperature_2m)} ${wxInfo(c.weather_code)[0]} · H ${deg(w.daily.temperature_2m_max[0])} L ${deg(w.daily.temperature_2m_min[0])} · ${rain}% rain · ↑${sun(w.daily.sunrise[0])} ↓${sun(w.daily.sunset[0])}`; };
+X.weatherDetail = () => { const w = H.weather(); if (!w) return ''; return `<div class="wxx"><span>Chance of rain <b>${w.daily.precipitation_probability_max[0]}%</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>`; };
 X.weatherKind = () => { const w = H.weather(); if (!w) return ''; return wxInfo(w.current.weather_code)[1] + (w.current.is_day ? ' day' : ' night'); };
 X.forecast = () => {
   const w = H.weather(); if (!w) return '';

@@ -647,3 +647,9 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
   .seg{display:flex;flex-wrap:wrap;overflow:visible;gap:4px;border-radius:22px}
   .seg button{border-left:0;border-radius:999px}
 }
+
+/* Weather details: rain chance, sunrise and sunset */
+.wxx{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:.85rem;color:var(--ink2);width:100%;flex-basis:100%}
+.wxx b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.tvboard .wxx{font-size:2vh;border:0;margin-top:.6vh;padding:0;gap:.4vh 1.6vw}
+.tvwx .wxx{display:none}
