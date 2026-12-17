@@ -149,7 +149,7 @@ X.weatherBlock = (rich) => {
     more = `<div class="wxh">${hrs.map(i => `<div><span>${H.t12(new Date(w.hourly.time[i]).getHours() * 60).replace(':00', '')}</span>${H.wxIcon(w.hourly.weather_code[i], !!w.hourly.is_day[i])}<b>${deg(w.hourly.temperature_2m[i])}</b>${w.hourly.precipitation_probability[i] >= 30 ? `<i>${w.hourly.precipitation_probability[i]}%</i>` : ''}</div>`).join('')}</div>`;
   }
   return `<div class="wxb" data-wx="${kind}">${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
-    <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}</div>`;
+    <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}${rich === true ? X.forecast() : ''}</div>`;
 };
 /** One line for the Android home-screen widget. */
 X.weatherLine = () => { const w = H.weather(); if (!w) return ''; const c = w.current, rain = w.daily.precipitation_probability_max[0];
@@ -158,7 +158,7 @@ X.weatherDetail = () => { const w = H.weather(); if (!w) return ''; return `<div
 X.weatherKind = () => { const w = H.weather(); if (!w) return ''; return wxInfo(w.current.weather_code)[1] + (w.current.is_day ? ' day' : ' night'); };
 X.forecast = () => {
   const w = H.weather(); if (!w) return '';
-  return `<div class="wxd">${w.daily.time.slice(0, 5).map((d, i) => `<div><span>${i === 0 ? 'Today' : H.fmtDate(d, { weekday: 'short' })}</span>${H.wxIcon(w.daily.weather_code[i], true)}<b>${deg(w.daily.temperature_2m_max[i])}</b><i>${deg(w.daily.temperature_2m_min[i])}</i></div>`).join('')}</div>`;
+  return `<div class="wxd">${w.daily.time.slice(0, 5).map((d, i) => `<div><span>${i === 0 ? 'Today' : H.fmtDate(d, { weekday: 'short' })}</span>${H.wxIcon(w.daily.weather_code[i], true)}<b>${deg(w.daily.temperature_2m_max[i])}</b><i>${deg(w.daily.temperature_2m_min[i])}</i><em>${w.daily.precipitation_probability_max[i] || 0}%</em></div>`).join('')}</div>`;
 };
 X.weatherPanel = () => {
   const pl = H.weatherPlace(), can = H.allowed('weather-set');

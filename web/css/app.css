@@ -656,3 +656,9 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .tvwx .wxb{flex-wrap:wrap;row-gap:.5vh}
 .tvwx .wxx{flex-basis:100%;display:flex;gap:.3vh 1.4vw;margin:0;padding:0;border:0;font-size:2.2vh;justify-content:flex-end}
 .tvwx .wxx span:nth-child(2){display:none}
+/* Daily forecast: chance of rain under each day */
+.wxd em{font-style:normal;color:#5B9DFF;font-size:.72rem;font-weight:600}
+.wxb>.wxd{flex-basis:100%;margin:8px 0 0;overflow-x:auto;scrollbar-width:none}
+.wxb>.wxd>div{flex:1 0 3.6rem}
+.tvs .wxd em{font-size:1.7vh}
+@media (max-width:760px){.wxb>.wxh{margin-left:0;max-width:100%;overflow-x:auto;scrollbar-width:none}.wxb>.wxh>div{flex:0 0 3.4rem}}
