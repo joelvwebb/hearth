@@ -270,7 +270,9 @@ let busy = false;
 H.syncNow = async () => {
   if (!H.cfg.code || busy) return; busy = true; H.sync.state = 'busy';
   try {
-    const j = await api('/api/h/' + H.cfg.code, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ db: H.db }) });
+    const put = () => api('/api/h/' + H.cfg.code, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ db: H.db }) });
+    // Display accounts (the TV) can only read: pull instead of push, and fall back to a pull if the server says this account cannot write.
+    const j = H.cfg.role === 'viewer' ? await api('/api/h/' + H.cfg.code) : await put().catch(e => { if (e.status === 403) return api('/api/h/' + H.cfg.code); throw e; });
     const before = JSON.stringify(H.db);
     H.db = Object.assign(blank(), H.merge(H.db, j.db));
     H.sync = { state:'ok', last: Date.now(), error:'' };
