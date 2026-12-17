@@ -148,13 +148,20 @@ X.weatherBlock = (rich) => {
     const hrs = idx < 0 ? [] : [1, 2, 3, 4, 5, 6].map(i => idx + i * (rich === 'tv' ? 2 : 1)).filter(i => i < w.hourly.time.length);
     more = `<div class="wxh">${hrs.map(i => `<div><span>${H.t12(new Date(w.hourly.time[i]).getHours() * 60).replace(':00', '')}</span>${H.wxIcon(w.hourly.weather_code[i], !!w.hourly.is_day[i])}<b>${deg(w.hourly.temperature_2m[i])}</b>${w.hourly.precipitation_probability[i] >= 30 ? `<i>${w.hourly.precipitation_probability[i]}%</i>` : ''}</div>`).join('')}</div>`;
   }
-  return `<div class="wxb" data-wx="${kind}">${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
+  return `<div class="wxb" data-wx="${kind}"${rich === 'tv' ? '' : ' data-act="wx-open" role="link" title="Open the forecast source (Open-Meteo)" style="cursor:pointer"'}>${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
     <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain}% rain</span></div>${more}${rich ? `<div class="wxx"><span>Chance of rain <b>${rain}%</b></span><span>Feels like <b>${deg(c.apparent_temperature)}</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>` : ''}${rich === true ? X.forecast() : ''}</div>`;
 };
 /** One line for the Android home-screen widget. */
 X.weatherLine = () => { const w = H.weather(); if (!w) return ''; const c = w.current, rain = w.daily.precipitation_probability_max[0];
   return `${deg(c.temperature_2m)} ${wxInfo(c.weather_code)[0]} · H ${deg(w.daily.temperature_2m_max[0])} L ${deg(w.daily.temperature_2m_min[0])} · ${rain}% rain · ↑${sun(w.daily.sunrise[0])} ↓${sun(w.daily.sunset[0])}`; };
 X.weatherDetail = () => { const w = H.weather(); if (!w) return ''; return `<div class="wxx"><span>Chance of rain <b>${w.daily.precipitation_probability_max[0]}%</b></span><span>Sunrise <b>${sun(w.daily.sunrise[0])}</b></span><span>Sunset <b>${sun(w.daily.sunset[0])}</b></span></div>`; };
+const EMO = { clear: d => d ? '☀️' : '🌙', cloud: d => d ? '⛅' : '☁️', fog: () => '🌫️', rain: () => '🌧️', snow: () => '🌨️', storm: () => '⛈️' };
+const emo = (code, day = true) => EMO[wxInfo(code)[1]](day);
+X.weatherUrl = () => { const pl = H.weatherPlace(); return pl ? `https://open-meteo.com/en/docs#latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto` : ''; };
+/** Everything the dedicated Android weather widget draws. */
+X.weatherSnap = () => { const w = H.weather(), pl = H.weatherPlace(); if (!w || !pl) return null; const c = w.current, d = w.daily;
+  return { place: pl.name.split(',')[0], temp: deg(c.temperature_2m), cond: wxInfo(c.weather_code)[0], emoji: emo(c.weather_code, !!c.is_day), feels: deg(c.apparent_temperature), hi: deg(d.temperature_2m_max[0]), lo: deg(d.temperature_2m_min[0]), rain: d.precipitation_probability_max[0] || 0, sunrise: sun(d.sunrise[0]), sunset: sun(d.sunset[0]), url: X.weatherUrl(), at: w.at,
+    days: d.time.slice(0, 5).map((t, i) => ({ d: i === 0 ? 'Today' : H.fmtDate(t, { weekday: 'short' }), emoji: emo(d.weather_code[i], true), hi: deg(d.temperature_2m_max[i]), lo: deg(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i] || 0 })) }; };
 X.weatherKind = () => { const w = H.weather(); if (!w) return ''; return wxInfo(w.current.weather_code)[1] + (w.current.is_day ? ' day' : ' night'); };
 X.forecast = () => {
   const w = H.weather(); if (!w) return '';
@@ -306,6 +313,7 @@ const recipeView = r => {
 X.install = ui => {
   X.ui = ui; const { A, C, F, modal, field, opts } = ui;
   Object.assign(A, {
+    'wx-open': () => { const u = X.weatherUrl(); if (u) window.open(u, '_blank', 'noopener'); },
     'meal-prev': () => { H.ui.mealWeek = (H.ui.mealWeek || 0) - 1; H.render(); }, 'meal-next': () => { H.ui.mealWeek = (H.ui.mealWeek || 0) + 1; H.render(); }, 'meal-today': () => { H.ui.mealWeek = 0; H.render(); },
     'meal-edit': el => planDialog(el.dataset.date, el.dataset.slot),
     'meal-grocery': el => { const ds = Array.from({ length: 7 }, (_, i) => H.addDaysS(el.dataset.ws, i)); let n = 0; const seen = new Set();

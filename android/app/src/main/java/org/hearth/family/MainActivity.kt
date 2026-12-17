@@ -101,7 +101,11 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Native(), "HearthNative")
         web.addJavascriptInterface(Widgets(), "HearthWidgets")
         web.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean = r.url.scheme != "file"
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                if (r.url.scheme == "file") return false
+                if (r.url.scheme == "https" || r.url.scheme == "http") try { startActivity(Intent(Intent.ACTION_VIEW, r.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                return true
+            }
             override fun onPageFinished(v: WebView, url: String) { pendingAction?.let { runAction(it); pendingAction = null } }
         }
         web.webChromeClient = object : WebChromeClient() {
