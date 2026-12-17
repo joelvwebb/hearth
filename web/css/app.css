@@ -718,3 +718,8 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .tvwx .wxb{row-gap:.3vh}
 .tvwx .wxh>div{padding:.5vh .3vw;border-radius:1.6vh;font-size:1.7vh}.tvwx .wxh .wxi{width:3.6vh;height:3.6vh}.tvwx .wxh b{font-size:2vh}.tvwx .wxh span{font-size:1.5vh}
 .tvwx .wxx{font-size:1.9vh}
+
+/* TV: event names wrap inside the card instead of running off it */
+.tvev{overflow-wrap:anywhere;word-break:normal;min-width:0}
+.tvev span{margin-right:0}
+.tvboard .tvcol{min-width:0}
