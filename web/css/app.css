@@ -607,3 +607,17 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 /* TV: keep the header (and its menu) above the family columns */
 .tvboard>.tvh{z-index:30}
 .tvboard .tvmb,.tvboard .tvmenu{z-index:31}
+
+/* Phone: section headers and list rows wrap instead of running off screen */
+.sect>header{flex-wrap:wrap}
+.sect>header>div:first-child{flex:1 1 14rem;min-width:0}
+@media (max-width:760px){
+  .sect>header>.btn{flex:0 0 auto}
+  .item{flex-wrap:wrap}
+  .item>select,.item>input{max-width:100%}
+  .item .grow{flex:1 1 9rem}
+  .panel,.sect,.head>*{min-width:0;max-width:100%}
+  .panel{overflow-wrap:anywhere}
+  .btn{max-width:100%}
+  main,#app{overflow-x:clip}
+}
