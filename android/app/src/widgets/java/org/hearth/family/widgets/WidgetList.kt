@@ -131,6 +131,8 @@ object WidgetRows {
         // Older snapshots only carry today's events.
         val src = if (days.isEmpty()) listOf(JSONObject().put("label", "Today").put("events", s.optJSONArray("events"))) else days.take(n)
         val out = ArrayList<Row>()
+        val wx = s.optString("weather")
+        if (wx.isNotEmpty()) out.add(Row(wx, true))
         for (d in src) {
             val evs = WidgetData.list(d.optJSONArray("events"))
             if (evs.isEmpty()) continue
@@ -141,6 +143,7 @@ object WidgetRows {
                 out.add(Row(WidgetData.dots("${e.optString("t")}\n${e.optString("title")}" + if (who.isNotEmpty()) "  ·  $who" else "", cs)))
             }
         }
+        if (wx.isNotEmpty() && out.size == 1) out.add(Row("Nothing on the calendar"))
         return out
     }
 }

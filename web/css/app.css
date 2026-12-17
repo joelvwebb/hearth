@@ -617,7 +617,33 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
   .item>select,.item>input{max-width:100%}
   .item .grow{flex:1 1 9rem}
   .panel,.sect,.head>*{min-width:0;max-width:100%}
-  .panel{overflow-wrap:anywhere}
+  .panel{overflow-wrap:break-word}
+  .panel>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .panel>header>h2,.panel>header>div:first-child{flex:1 1 9rem;min-width:min-content}
   .btn{max-width:100%}
   main,#app{overflow-x:clip}
+}
+
+/* Phone: meal plan becomes one card per day with labelled slots */
+@media (max-width:760px){
+  .mplan{grid-template-columns:1fr;gap:6px}
+  .mplan>div:first-child,.mplan .mh{display:none}
+  .mplan .md{margin-top:12px;padding:0 2px;font-size:1.05rem}
+  .mplan .md:first-of-type{margin-top:0}
+  .mplan .mcell{display:flex;align-items:center;gap:12px;min-height:48px;text-align:left;font-size:.95rem}
+  .mplan .mcell::before{content:attr(data-slot);flex:0 0 5.2rem;color:var(--ink2);font-size:.8rem;text-transform:capitalize}
+  .mplan .mcell.empty{justify-content:flex-start;color:var(--ink2)}
+  .rcp{flex-wrap:nowrap}
+}
+
+/* Phone: big figures stay on one line; meal plan header button fills the row */
+@media (max-width:760px){
+  .stat{min-width:0}
+  .stat .v{font-size:clamp(1.25rem,6.2vw,1.9rem);white-space:nowrap;letter-spacing:-.03em}
+  .num,.stat .v{overflow-wrap:normal}
+  .panel>header>.btn.sm:only-of-type:not(:first-child){flex:1 1 100%}
+}
+@media (max-width:760px){
+  .seg{display:flex;flex-wrap:wrap;overflow:visible;gap:4px;border-radius:22px}
+  .seg button{border-left:0;border-radius:999px}
 }

@@ -150,6 +150,9 @@ X.weatherBlock = (rich) => {
   return `<div class="wxb" data-wx="${kind}">${H.wxIcon(c.weather_code, day)}<div class="wxt"><b>${deg(c.temperature_2m)}</b><span>${e(label)}</span></div>
     <div class="wxs"><span>${deg(hi)} / ${deg(lo)}</span><span>${rain >= 20 ? `${rain}% rain` : `Feels ${deg(c.apparent_temperature)}`}</span></div>${more}</div>`;
 };
+/** One line for the Android home-screen widget. */
+X.weatherLine = () => { const w = H.weather(); if (!w) return ''; const c = w.current, rain = w.daily.precipitation_probability_max[0];
+  return `${deg(c.temperature_2m)} ${wxInfo(c.weather_code)[0]} · H ${deg(w.daily.temperature_2m_max[0])} L ${deg(w.daily.temperature_2m_min[0])}${rain >= 20 ? ` · ${rain}% rain` : ''}`; };
 X.weatherKind = () => { const w = H.weather(); if (!w) return ''; return wxInfo(w.current.weather_code)[1] + (w.current.is_day ? ' day' : ' night'); };
 X.forecast = () => {
   const w = H.weather(); if (!w) return '';
