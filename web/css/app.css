@@ -662,3 +662,22 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .wxb>.wxd>div{flex:1 0 3.6rem}
 .tvs .wxd em{font-size:1.7vh}
 @media (max-width:760px){.wxb>.wxh{margin-left:0;max-width:100%;overflow-x:auto;scrollbar-width:none}.wxb>.wxh>div{flex:0 0 3.4rem}}
+
+/* TV forecast and sky slides: spread across the footer, one row per day */
+.tvs .wxd,.tvs .wxx{flex:1;margin:0;gap:1vw;justify-content:stretch}
+.tvs .wxd>div{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"day day" "ico temps" "ico rain";align-items:center;column-gap:1vw;row-gap:0;padding:1vh 1.2vw;border-radius:2.4vh;font-size:2.2vh}
+.tvs .wxd>div>span{grid-area:day;font-size:2vh;text-align:left}
+.tvs .wxd>div>.wxi{grid-area:ico;width:6vh;height:6vh}
+.tvs .wxd>div>b{grid-area:temps;font-size:2.8vh;justify-self:start}
+.tvs .wxd>div>i{display:none}
+.tvs .wxd>div>em{grid-area:rain;font-size:2vh;justify-self:start}
+.tvs .wxd>div>b::after{content:" / " attr(data-lo);color:var(--ink2);font-weight:400;font-size:2.2vh}
+.tvs .wxx{font-size:3vh;gap:3vw;justify-content:flex-start}
+.tvs .wxx b{font-size:3.4vh}
+
+/* TV footer: chips for tomorrow, to-dos, projects and dinners */
+.tvchips{flex:1;display:flex;gap:1vw;min-width:0}
+.tvchip{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.3vh;padding:1.4vh 1.4vw;border-radius:2.4vh;background:var(--surface);border:1px solid var(--line);border-left:.7vh solid var(--c);font-size:2.6vh;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tvchip>span{color:var(--ink2);font-size:1.9vh}
+.tvchip.prj .tvprog{position:absolute;left:0;right:0;bottom:0;height:.7vh}
+.tvlate{color:var(--bad);font-size:.6em;margin-left:.6vw}

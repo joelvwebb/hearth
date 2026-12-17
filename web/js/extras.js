@@ -165,7 +165,7 @@ X.weatherSnap = () => { const w = H.weather(), pl = H.weatherPlace(); if (!w || 
 X.weatherKind = () => { const w = H.weather(); if (!w) return ''; return wxInfo(w.current.weather_code)[1] + (w.current.is_day ? ' day' : ' night'); };
 X.forecast = () => {
   const w = H.weather(); if (!w) return '';
-  return `<div class="wxd">${w.daily.time.slice(0, 5).map((d, i) => `<div><span>${i === 0 ? 'Today' : H.fmtDate(d, { weekday: 'short' })}</span>${H.wxIcon(w.daily.weather_code[i], true)}<b>${deg(w.daily.temperature_2m_max[i])}</b><i>${deg(w.daily.temperature_2m_min[i])}</i><em>${w.daily.precipitation_probability_max[i] || 0}%</em></div>`).join('')}</div>`;
+  return `<div class="wxd">${w.daily.time.slice(0, 5).map((d, i) => `<div><span>${i === 0 ? 'Today' : H.fmtDate(d, { weekday: 'short' })}</span>${H.wxIcon(w.daily.weather_code[i], true)}<b data-lo="${deg(w.daily.temperature_2m_min[i])}">${deg(w.daily.temperature_2m_max[i])}</b><i>${deg(w.daily.temperature_2m_min[i])}</i><em>${w.daily.precipitation_probability_max[i] || 0}%</em></div>`).join('')}</div>`;
 };
 X.weatherPanel = () => {
   const pl = H.weatherPlace(), can = H.allowed('weather-set');
