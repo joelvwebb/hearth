@@ -37,8 +37,8 @@ function draw() {
   if (view === 'money' && !H.canSeeMoney()) view = 'today';
   const money = H.canSeeMoney(), unread = H.unreadChat(), badge = n => n ? `<span class="badge">${n}</span>` : '';
   const side = H.NAV.filter(([k]) => k !== 'money' || money).map(([k, l]) => `<a data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'chat' ? badge(unread) : ''}</a>`).join('');
-  const moreSet = ['groceries', 'meals', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['tasks'] : []), cur = moreSet.includes(view) ? 'more' : view;
-  const tabs = [['today','Today'],['calendar','Calendar'],['hours','Hours'],money ? ['money','Money'] : ['tasks','Tasks'],['more','More']].map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
+  const moreSet = ['groceries', 'meals', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['money'] : []), cur = moreSet.includes(view) ? 'more' : view;
+  const tabs = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['more','More']].map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
   app.innerHTML = `<nav class="side" aria-label="Main"><div class="brand">${H.logo()}<div>Hearth<small>${e(H.cfg.name || 'Your household')}</small></div></div><div class="nav">${side}</div><div class="grow"></div>
     <div class="syncdot" id="syncdot"></div><a class="btn ghost" data-act="theme-cycle" style="justify-content:flex-start" role="button" tabindex="0">${ico('hours')}Theme: ${P.theme}</a></nav>
     <main id="main">${H.V[view]()}</main><nav class="tabbar" aria-label="Main">${tabs}</nav>`;
