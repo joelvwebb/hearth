@@ -39,7 +39,7 @@ object Notifier {
         val changedHouse = old.getString("code", "") != o.optString("code") || old.getString("url", "") != o.optString("url")
         old.edit().putBoolean("on", on).putString("url", o.optString("url").trimEnd('/')).putString("code", o.optString("code")).putString("token", o.optString("token"))
             .putString("tz", o.optString("tz")).putBoolean("chat", o.optBoolean("chat", true)).putBoolean("sug", o.optBoolean("sug", true))
-            .putString("sig", sig).putInt("ev", o.optInt("ev", 30)).putBoolean("tasks", o.optBoolean("tasks", true)).apply()
+            .putString("sig", sig).putInt("ev", o.optInt("ev", 30)).putBoolean("tasks", o.optBoolean("tasks", true)).putBoolean("brief", o.optBoolean("brief", true)).putString("wx", o.optString("wx")).apply()
         if (changedHouse || !on) old.edit().remove("seen").putBoolean("primed", false).apply()
         if (on) schedule(ctx, 60_000L) else cancel(ctx)
     }
@@ -64,6 +64,7 @@ object Notifier {
         ch("chat", "Family chat", NotificationManager.IMPORTANCE_HIGH, "New messages from the family")
         ch("event", "Event reminders", NotificationManager.IMPORTANCE_HIGH, "Shortly before an event starts")
         ch("ideas", "Suggestions", NotificationManager.IMPORTANCE_DEFAULT, "New suggestions and replies to yours")
+        ch("brief", "Daily briefing", NotificationManager.IMPORTANCE_DEFAULT, "A morning summary of the day: events, tasks and weather")
         ch("tasks", "Tasks due", NotificationManager.IMPORTANCE_DEFAULT, "A morning note of what is due today")
     }
 
@@ -73,7 +74,8 @@ object Notifier {
         if (!sp.getBoolean("on", false)) return
         val q = "tz=" + Uri.encode(sp.getString("tz", "").takeIf { !it.isNullOrEmpty() } ?: TimeZone.getDefault().id) +
             "&chat=" + (if (sp.getBoolean("chat", true)) 1 else 0) + "&sug=" + (if (sp.getBoolean("sug", true)) 1 else 0) +
-            "&ev=" + sp.getInt("ev", 30) + "&tasks=" + (if (sp.getBoolean("tasks", true)) 1 else 0)
+            "&ev=" + sp.getInt("ev", 30) + "&tasks=" + (if (sp.getBoolean("tasks", true)) 1 else 0) +
+            "&brief=" + (if (sp.getBoolean("brief", true)) 1 else 0) + "&wx=" + Uri.encode(sp.getString("wx", ""))
         val c = URL("${sp.getString("url", "")}/api/h/${sp.getString("code", "")}/notify?$q").openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15000; c.readTimeout = 20000

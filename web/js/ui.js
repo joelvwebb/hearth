@@ -83,7 +83,7 @@ function widgetSnapshot() {
 H.widgetAction = name => {
   if (!H.cfg.setup) return false;
   const map = { 'task-new': () => A['task-new']({ dataset: {} }), 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
-  const go = /^go:(chat|ideas|tasks|groceries)$/.exec(name);
+  const go = /^go:(chat|ideas|tasks|groceries|today)$/.exec(name);
   if (go) { document.querySelectorAll('dialog[open]').forEach(d => d.close()); H.prefs.view = go[1]; H.savePrefs(); H.render(); return true; }
   const cd = /^cal:(\d{4}-\d{2}-\d{2})$/.exec(name);
   if (cd) {
@@ -115,7 +115,7 @@ let lastNotify = '';
 H.pushNotify = () => {
   if (!H.notifyOK()) return;
   const n = H.prefs.notify || {}, ready = H.cfg.token && H.cfg.code && (H.cfg.url || '').startsWith('https://');
-  const cfg = JSON.stringify({ enabled: !!n.on && !!ready, url: H.cfg.url || '', code: H.cfg.code || '', token: H.cfg.token || '', tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '', chat: n.chat !== false, sug: n.sug !== false, ev: n.ev == null ? 30 : n.ev, tasks: n.tasks !== false });
+  const cfg = JSON.stringify({ enabled: !!n.on && !!ready, url: H.cfg.url || '', code: H.cfg.code || '', token: H.cfg.token || '', tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '', chat: n.chat !== false, sug: n.sug !== false, ev: n.ev == null ? 30 : n.ev, tasks: n.tasks !== false, brief: n.brief !== false, wx: H.X.weatherLine() });
   if (cfg === lastNotify) return; lastNotify = cfg;
   try { HearthWidgets.notifyConfig(cfg); } catch {}
 };

@@ -48,6 +48,13 @@ function build(db, role, user, opts = {}) {
     const due = live(db.tasks).filter(x => !x.done && x.due && x.due <= today);
     if (due.length) items.push({ id: 'tasks:' + today, kind: 'tasks', title: due.length === 1 ? '1 task due today' : due.length + ' tasks due today', text: clip(due.slice(0, 4).map(x => x.title).join(', ') + (due.length > 4 ? ` and ${due.length - 4} more` : ''), 300), act: 'go:tasks' });
   }
+  if (opts.brief && nowMin >= 7 * 60) {   // one morning briefing: today's events, tasks due and the weather the phone last saw
+    const evs = live(db.events).filter(ev => matches(ev, today)).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || mins(a.start) - mins(b.start));
+    const due = live(db.tasks).filter(x => !x.done && x.due && x.due <= today);
+    const lines = [evs.length ? evs.slice(0, 5).map(ev => (ev.allDay || !ev.start ? '' : t12(mins(ev.start)) + ' ') + ev.title).join(', ') + (evs.length > 5 ? ` and ${evs.length - 5} more` : '') : 'Nothing on the calendar',
+      due.length ? `${due.length} task${due.length > 1 ? 's' : ''} due: ` + due.slice(0, 3).map(x => x.title).join(', ') + (due.length > 3 ? '…' : '') : '', clip(opts.wx, 120)].filter(Boolean);
+    items.push({ id: 'brief:' + today, kind: 'brief', title: `Today: ${evs.length} event${evs.length === 1 ? '' : 's'}, ${due.length} task${due.length === 1 ? '' : 's'} due`, text: lines.join('\n').slice(0, 400), act: 'go:today' });
+  }
   return { now: t, items };
 }
 

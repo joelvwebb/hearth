@@ -49,6 +49,10 @@ const navRange = (act, label) => `<div class="tools">${btn(act + '-prev', ico('l
 H.navRange = navRange;
 
 /* ================= Today ================= */
+const briefCard = (t, occ, due) => {
+  const evs = occ.filter(o => !o.ev.allDay).sort((a, b) => H.mins(a.ev.start) - H.mins(b.ev.start)), nx = evs.find(o => H.mins(o.ev.start) >= new Date().getHours() * 60 + new Date().getMinutes()) || evs[0], wx = H.X.weatherLine();
+  return `<a class="brief" data-act="goday" data-date="${t}" role="link" tabindex="0"><div><b>Your day</b><span>${occ.length} event${occ.length === 1 ? '' : 's'} · ${due.length} task${due.length === 1 ? '' : 's'} due${nx ? ' · next ' + H.t12(H.mins(nx.ev.start)) + ' ' + e(nx.ev.title) : ''}</span>${wx ? `<span class="muted">${e(wx)}</span>` : ''}</div><span aria-hidden="true">›</span></a>`;
+};
 V.today = () => {
   const t = H.today(), ms = H.list('members');
   if (!ms.length) return head('Today', '') + noMembers();
@@ -66,7 +70,7 @@ V.today = () => {
       <div class="list">${mine.map(o => `<div class="item" style="padding:7px 0"><span class="muted small num" style="width:128px;flex:none">${whenRange(o)}</span><button class="btn ghost" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="ev-edit" data-id="${o.id}" data-kind="${o.kind}" data-date="${o.date}">${e(o.ev.title)}</button></div>`).join('') || '<p class="muted small">Free day.</p>'}</div></section>`;
   }).join('');
   return head(`${hello}`, `${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}${H.cfg.name ? ' · ' + e(H.cfg.name) : ''}${H.obs && H.obs(t).length ? '<br><span class="obsline">' + H.obs(t).map(o => e(o.name)).join(' · ') + '</span>' : ''}`, btn('ev-new', ico('plus') + 'Add to calendar', 'primary', `data-date="${t}"`)) +
-    `${H.X.alertBar(false)}${H.X.weatherBlock(true) ? `<div class="wxrow">${H.X.weatherBlock(true)}</div>` : ''}<div class="grid g3">${lanes}</div>${H.X.strip(4)}
+    `${briefCard(t, occ, due)}${H.X.alertBar(false)}${H.X.weatherBlock(true) ? `<div class="wxrow">${H.X.weatherBlock(true)}</div>` : ''}<div class="grid g3">${lanes}</div>${H.X.strip(4)}
     <div class="grid g2 sect">
       <section class="panel"><header><h2>Time at risk</h2>${btn('go', 'See hours', 'ghost sm', 'data-v="hours"')}</header>
         ${risks.length ? risks.map(({ n, s }) => `<div class="item"><div class="grow"><div>${who(n.memberId)} <strong>${e(n.title)}</strong></div><div class="muted small">${s.state === 'tight' ? `Needs ${H.dur(s.short)} more and only ${H.dur(s.open)} is open` : `${H.dur(s.short)} still to schedule, ${H.dur(s.open)} open`}</div></div><span class="pill ${s.state === 'tight' ? 'bad' : 'warn'}">${s.state === 'tight' ? 'Not enough time' : 'Needs a slot'}</span></div>`).join('') : '<p class="muted">Every time need has enough scheduled.</p>'}</section>
@@ -317,7 +321,7 @@ const notifyPanel = () => {
   const lead = n.ev == null ? 30 : n.ev;
   return `<section class="panel sect"><header><div><h2>Notifications</h2><p class="muted small">${on ? 'Hearth checks your server every few minutes and tells you what is new. Alerts can arrive up to about ten minutes late.' : 'Get an alert for family chat, upcoming events, suggestions and tasks due. Hearth checks your own server every few minutes; nothing goes through anyone else.'}</p></div>${btn('notify-toggle', on ? 'Turn off' : 'Turn on', on ? 'sm' : 'primary sm')}</header>
     ${on && !allowed ? `<p class="bad small" role="alert">Android is blocking Hearth notifications. ${btn('notify-allow', 'Allow in Android settings', 'sm')}</p>` : ''}
-    ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
+    ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}${chk('brief', 'Daily briefing (events, tasks and weather at 7 am)')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
       <div><div class="muted small" style="margin-bottom:6px">Remind me before an event</div><div class="seg">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button data-act="notify-lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div></div></div>` : ''}</section>`;
 };
 V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['money','groceries','meals','goals','chat','ideas','household'].filter(k => k !== 'money' || H.canSeeMoney()).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();

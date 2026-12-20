@@ -32,3 +32,11 @@ test('task digest waits until 8 am and is switched off by default', () => {
   assert.deepEqual(ids(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: '2026-12-14T06:00:00Z', tasks: true })), []);
   assert.deepEqual(build(db, 'adult', { id: 'me' }, { now: NOW }).items, []);
 });
+
+test('morning briefing lists today, tasks and the weather, only after 7 am and only when asked', () => {
+  const r = build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW, brief: true, wx: '31° Clear' });
+  assert.deepEqual(ids(r), ['brief:2026-12-14']);
+  assert.match(r.items[0].text, /3:20 pm Soccer, 7 pm Later[\s\S]*1 task due: Trash[\s\S]*31° Clear/);
+  assert.deepEqual(ids(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: '2026-12-14T06:00:00Z', brief: true })), []);
+  assert.deepEqual(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW }).items, []);
+});

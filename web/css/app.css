@@ -724,3 +724,5 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .tvev span{margin-right:0}
 .tvboard .tvcol{min-width:0}
 .grid.g3+.cds{margin-top:18px}
+
+.brief{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:14px 18px;border-radius:20px;background:var(--sunk);cursor:pointer;color:inherit;text-decoration:none}.brief>div{display:flex;flex-direction:column;gap:2px;min-width:0}.brief span{overflow-wrap:anywhere}.brief>span{font-size:26px;opacity:.6}
