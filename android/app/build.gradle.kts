@@ -5,6 +5,7 @@ plugins {
 // The app itself is the web app in ../web, copied into assets/web by sync-web.sh.
 android {
     namespace = "org.hearth.family"
+    base.archivesName.set("Hearth-phone-" + ((findProperty("versionName") as String?) ?: "1.0.0"))   // version in the file name
     compileSdk = 34
     defaultConfig {
         applicationId = "org.hearth.family"
@@ -12,7 +13,6 @@ android {
         targetSdk = 34
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("versionName") as String?) ?: "1.0.0"
-        resValue("string", "app_name", "Hearth " + versionName)   // the launcher label shows the version
         buildConfigField("String", "START", "\"file:///android_asset/web/index.html\"")
         buildConfigField("boolean", "TV", "false")
     }

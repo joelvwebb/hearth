@@ -5,6 +5,7 @@ plugins {
 // Android TV edition: same web app, loaded in "TV board" mode, and the same Kotlin shell and assets as the phone app.
 android {
     namespace = "org.hearth.family"
+    base.archivesName.set("Hearth-tv-" + ((findProperty("versionName") as String?) ?: "1.0.0"))
     compileSdk = 34
     defaultConfig {
         applicationId = "org.hearth.family.tv"
