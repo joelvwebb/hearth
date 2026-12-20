@@ -71,6 +71,26 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Saves an attachment to Downloads and opens it in whatever app handles that file type. */
+        @JavascriptInterface
+        fun saveFile(name: String, mime: String, b64: String) {
+            try {
+                val v = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(MediaStore.Downloads.MIME_TYPE, mime)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
+                contentResolver.openOutputStream(uri)!!.use { it.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)) }
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "Saved $name to Downloads", Toast.LENGTH_LONG).show()
+                    try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this@MainActivity, "Could not save the file", Toast.LENGTH_LONG).show() }
+            }
+        }
+
         @JavascriptInterface
         fun save(name: String, text: String) {
             try {

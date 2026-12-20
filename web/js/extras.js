@@ -288,13 +288,16 @@ X.open = async id => {
   try {
     const u = await H.fileUrl(id);
     if (isImg(f)) return X.lightbox(f, u);
+    if (window.HearthNative && HearthNative.saveFile) return X.saveNative(f, u);
     const a = document.createElement('a'); a.href = u; a.download = f.name; if (/pdf/.test(f.type)) a.target = '_blank'; document.body.append(a); a.click(); a.remove();
   } catch (er) { alert(er.message); }
 };
+// The Android WebView cannot download blob links, so hand the bytes to the app, which saves them to Downloads and opens them.
+X.saveNative = async (f, u) => HearthNative.saveFile(f.name, f.type || 'application/octet-stream', await toB64(await (await fetch(u)).blob()));
 X.lightbox = (f, u) => {
   const d = document.createElement('dialog'); d.className = 'lightbox';
-  d.innerHTML = `<img src="${u}" alt="${e(f.name)}"><div class="lbb"><span>${e(f.name)}</span><a class="btn sm" href="${u}" download="${e(f.name)}">Save</a><button class="btn sm primary" data-close>Close</button></div>`;
-  d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('[data-close]')) d.close(); }); d.addEventListener('close', () => d.remove());
+  d.innerHTML = `<img src="${u}" alt="${e(f.name)}"><div class="lbb"><span>${e(f.name)}</span><a class="btn sm" href="${u}" download="${e(f.name)}" data-save>Save</a><button class="btn sm primary" data-close>Close</button></div>`;
+  d.addEventListener('click', ev => { if (window.HearthNative && HearthNative.saveFile && ev.target.closest('[data-save]')) { ev.preventDefault(); X.saveNative(f, u); return; } if (ev.target === d || ev.target.closest('[data-close]')) d.close(); }); d.addEventListener('close', () => d.remove());
   document.getElementById('dialogs').append(d); d.showModal();
 };
 
