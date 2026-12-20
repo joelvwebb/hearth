@@ -60,7 +60,9 @@ object Notifier {
 
     fun cancel(ctx: Context) { (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pi(ctx)) }
 
-    private fun channels(ctx: Context) {
+    /** Also called at app start, so Hearth is listed under Settings > Notifications before the first alert arrives. */
+    @JvmStatic
+    fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         fun ch(id: String, name: String, imp: Int, desc: String) { if (nm.getNotificationChannel(id) == null) nm.createNotificationChannel(NotificationChannel(id, name, imp).also { it.description = desc }) }
         ch("chat", "Family chat", NotificationManager.IMPORTANCE_HIGH, "New messages from the family")

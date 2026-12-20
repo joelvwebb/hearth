@@ -127,6 +127,7 @@ class MainActivity : Activity() {
             }
         }
         if (BuildConfig.TV) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("channels", android.content.Context::class.java).invoke(null, applicationContext) } catch (_: Throwable) {}   // phone only
         web.requestFocus()
         pendingAction = intent.getStringExtra("hearth_action")
         web.loadUrl(BuildConfig.START)
