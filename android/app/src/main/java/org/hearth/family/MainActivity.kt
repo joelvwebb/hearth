@@ -39,6 +39,8 @@ class MainActivity : Activity() {
 
         /** Notifications (phone only): the web app hands over the server, sign-in and choices; the phone checks every few minutes. */
         @JavascriptInterface
+        fun photos(json: String) { try { Class.forName("org.hearth.family.widgets.PhotoWidget").getMethod("save", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {} }
+        @JavascriptInterface
         fun notifyConfig(json: String) { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("configure", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {} }
         @JavascriptInterface
         fun notifySupported(): Boolean = try { Class.forName("org.hearth.family.widgets.Notifier"); true } catch (_: Throwable) { false }

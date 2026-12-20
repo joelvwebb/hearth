@@ -214,23 +214,29 @@ X.weatherPanel = () => {
 
 /* ================= attachments ================= */
 const toB64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(blob); });
+X.jpeg = async (file, max, q) => {   // throws when the browser cannot read the picture (HEIC on most desktops)
+  const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (!blob) throw new Error('unreadable');
+  return blob;
+};
 const shrink = async file => {
   if (!/^image\/(png|jpe?g|webp|heic|heif|bmp)/.test(file.type)) return { blob: file, type: file.type, name: file.name };
   try {
-    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
-    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .82)); if (!blob) throw 0;
+    const blob = await X.jpeg(file, 1600, .82);
     return { blob, type: 'image/jpeg', name: file.name.replace(/\.[^.]+$/, '') + '.jpg' };
   } catch { return { blob: file, type: file.type, name: file.name }; }
 };
 H.filesOf = id => H.list('files').filter(f => f.on === id);
 X.canFiles = () => !!(H.cfg.token && H.cfg.code) && H.role() !== 'viewer';
-X.upload = async (file, on) => {
+X.send = async (blob, type, name, on) => {
   if (!H.cfg.token || !H.cfg.code) throw new Error('Attachments are stored on your Hearth server. Sign in under Household first.');
-  const s = await shrink(file); if (s.blob.size > 6e6) throw new Error('That file is over 6 MB. Choose a smaller one.');
-  const j = await H.post(`/api/h/${H.cfg.code}/file`, { name: s.name, type: s.type, data: await toB64(s.blob) });
+  if (blob.size > 6e6) throw new Error('That file is over 6 MB. Choose a smaller one.');
+  const j = await H.post(`/api/h/${H.cfg.code}/file`, { name, type, data: await toB64(blob) });
   return H.put('files', { id: j.id, name: j.name, type: j.type, size: j.size, on, by: H.me().id });
 };
+X.upload = async (file, on) => { const s = await shrink(file); return X.send(s.blob, s.type, s.name, on); };
+X.b64 = toB64;
 const urls = new Map();
 H.fileUrl = async id => {
   if (urls.has(id)) return urls.get(id);

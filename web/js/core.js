@@ -1,7 +1,7 @@
 /* Hearth core: data, dates, recurrence, time capacity, money, sync. No dependencies. */
 (() => {
 const H = window.H = {};
-H.COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','settings'];
+H.COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','photos','settings'];
 H.PALETTE = ['#2F6FED','#D6336C','#1F9D6B','#E8890C','#8B5CF6','#0EA5B7','#C2410C','#64748B'];
 H.KINDS = { work:'Work', school:'School', activity:'Activity', appointment:'Appointment', chore:'Home', other:'Other' };
 H.AISLES = ['Produce','Dairy & eggs','Meat & fish','Pantry','Frozen','Bakery','Household','Other'];
@@ -44,8 +44,8 @@ H.ROLE_LABEL = { admin:'Admin (parent)', adult:'Adult', kid:'Kid', viewer:'Displ
 /** Without an account the household is just this device, so you are the admin. */
 H.role = () => (H.cfg.token && H.cfg.code ? (H.cfg.role || 'kid') : 'admin');
 H.canSeeMoney = () => ['admin', 'adult'].includes(H.role());
-const SAFE = new Set(['wx-open','meal-prev','meal-next','meal-today','recipe-open','file-open','cd-celebrate','obs-settings','tv-theme','tv-refresh','tv-menu','tv-idle','tv-saver','go','theme-cycle','theme','cal-mode','cal-prev','cal-next','cal-today','goday','toggle-member','hrs-prev','hrs-next','mon-prev','mon-next','pay-period','task-filter','need-find','signout','password','sync-now','notify-toggle','notify-kind','notify-lead','notify-allow','account-open','ob-step','ob-back','ob-people','ev-edit','slot','leave','join','export','tv-mode','report','goal-step']);
-const KID = ['goal-step','task-new','task-edit','task-toggle','log-new','log-del','timer-start','timer-stop','g-toggle','g-del','idea-send','chat-send'];
+const SAFE = new Set(['wx-open','photo-open','photo-order','photo-more','tv-photos','meal-prev','meal-next','meal-today','recipe-open','file-open','cd-celebrate','obs-settings','tv-theme','tv-refresh','tv-menu','tv-idle','tv-saver','go','theme-cycle','theme','cal-mode','cal-prev','cal-next','cal-today','goday','toggle-member','hrs-prev','hrs-next','mon-prev','mon-next','pay-period','task-filter','need-find','signout','password','sync-now','notify-toggle','notify-kind','notify-lead','notify-allow','account-open','ob-step','ob-back','ob-people','ev-edit','slot','leave','join','export','tv-mode','report','goal-step']);
+const KID = ['goal-step','task-new','task-edit','task-toggle','log-new','log-del','timer-start','timer-stop','g-toggle','g-del','idea-send','chat-send','photo-add'];
 const ADULT_NO = ['member-new','member-edit','acct-add','acct-remove'];
 H.allowed = a => { const r = H.role(); return r === 'admin' ? true : r === 'adult' ? !ADULT_NO.includes(a) : r === 'kid' ? (SAFE.has(a) || KID.includes(a)) && a !== 'slot' : SAFE.has(a) && a !== 'slot'; };
 H.me = () => H.cfg.user ? { id: H.cfg.user.id, name: H.cfg.user.name } : { id:'local', name:'Me' };

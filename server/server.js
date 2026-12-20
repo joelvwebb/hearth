@@ -15,7 +15,7 @@ const PROD = process.env.NODE_ENV === 'production', TRUST_PROXY = process.env.TR
 const DATA = process.env.DATA || path.join(__dirname, PROD ? 'data.enc' : 'data.dev');
 const SECRET = process.env.HEARTH_SECRET || '';
 const WEB = path.join(__dirname, '..', 'web');
-const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','settings'];
+const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','photos','settings'];
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2', '.json':'application/json', '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml', '.png':'image/png' };
 const DAY = 864e5;
 
@@ -78,7 +78,7 @@ const merge = (a, b) => {
 /* ---------- roles ---------- */
 // admin: parents. adult: full use, cannot manage people. kid: tasks, groceries and time logs, no money. viewer: read-only (wall display).
 const ROLES = ['admin', 'adult', 'kid', 'viewer'];
-const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files'], viewer: [] };
+const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files', 'photos'], viewer: [] };
 const STAMPED = ['comments', 'suggestions', 'chat']; // posts carry the author; the server sets it so names cannot be faked
 const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'] };
 for (const h of Object.values(store.houses)) h.members = h.members.map((m, i) => typeof m === 'string' ? { uid: m, role: i === 0 ? 'admin' : 'kid' } : m);

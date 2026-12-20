@@ -37,7 +37,7 @@ function draw() {
   if (view === 'money' && !H.canSeeMoney()) view = 'today';
   const money = H.canSeeMoney(), unread = H.unreadChat(), badge = n => n ? `<span class="badge">${n}</span>` : '';
   const side = H.NAV.filter(([k]) => k !== 'money' || money).map(([k, l]) => `<a data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'chat' ? badge(unread) : ''}</a>`).join('');
-  const moreSet = ['groceries', 'meals', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['money'] : []), cur = moreSet.includes(view) ? 'more' : view;
+  const moreSet = ['groceries', 'meals', 'photos', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['money'] : []), cur = moreSet.includes(view) ? 'more' : view;
   const tabs = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['more','More']].map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
   app.innerHTML = `<nav class="side" aria-label="Main"><div class="brand">${H.logo()}<div>Hearth<small>${e(H.cfg.name || 'Your household')}</small></div></div><div class="nav">${side}</div><div class="grow"></div>
     <div class="syncdot" id="syncdot"></div><a class="btn ghost" data-act="theme-cycle" style="justify-content:flex-start" role="button" tabindex="0">${ico('hours')}Theme: ${P.theme}</a></nav>
@@ -83,7 +83,7 @@ function widgetSnapshot() {
 H.widgetAction = name => {
   if (!H.cfg.setup) return false;
   const map = { 'task-new': () => A['task-new']({ dataset: {} }), 'ev-new': () => A['ev-new']({ dataset: {} }), 'tx-in': () => A['tx-new']({ dataset: { type: 'in' } }), 'tx-out': () => A['tx-new']({ dataset: { type: 'out' } }) };
-  const go = /^go:(chat|ideas|tasks|groceries|today)$/.exec(name);
+  const go = /^go:(chat|ideas|tasks|groceries|today|photos)$/.exec(name);
   if (go) { document.querySelectorAll('dialog[open]').forEach(d => d.close()); H.prefs.view = go[1]; H.savePrefs(); H.render(); return true; }
   const cd = /^cal:(\d{4}-\d{2}-\d{2})$/.exec(name);
   if (cd) {
@@ -159,12 +159,12 @@ const cats = type => [['', 'No category']].concat(H.list('categories').filter(c 
 /* ---------- event dialog ---------- */
 const multi = t => e(t).replace(/\n/g, '<br>');
 const commentsBlock = '<div style="margin-top:6px;border-top:1px solid var(--line);padding-top:14px"><h3>Comments</h3><div data-clist style="margin:8px 0"></div><div class="row" style="flex-wrap:nowrap;display:none" data-cform><input type="text" data-cinput placeholder="Add a comment" aria-label="Comment" autocomplete="off"><button type="button" class="btn" data-cpost style="flex:0 0 auto">Post</button></div></div>';
-function wireComments(d, ev) {
-  const draw = () => { $('[data-clist]', d).innerHTML = H.list('comments').filter(c => c.eventId === ev.id).sort((a, b) => a.u - b.u).map(c => `<div class="cmt"><div class="small muted"><strong>${e(c.byName || 'Someone')}</strong> · ${H.when(c.u)}</div>${multi(c.text)}</div>`).join('') || '<p class="muted small">No comments yet.</p>'; };
+function wireComments(d, ev, key = 'eventId') {
+  const draw = () => { $('[data-clist]', d).innerHTML = H.list('comments').filter(c => c[key] === ev.id).sort((a, b) => a.u - b.u).map(c => `<div class="cmt"><div class="small muted"><strong>${e(c.byName || 'Someone')}</strong> · ${H.when(c.u)}</div>${multi(c.text)}</div>`).join('') || '<p class="muted small">No comments yet.</p>'; };
   draw();
   if (!H.allowed('chat-send')) return;
   $('[data-cform]', d).style.display = 'flex';
-  const post = () => { const i = $('[data-cinput]', d), t = i.value.trim(); if (!t) return; const me = H.me(); H.put('comments', { eventId: ev.id, text: t, by: me.id, byName: me.name }); i.value = ''; draw(); };
+  const post = () => { const i = $('[data-cinput]', d), t = i.value.trim(); if (!t) return; const me = H.me(); H.put('comments', { [key]: ev.id, text: t, by: me.id, byName: me.name }); i.value = ''; draw(); };
   $('[data-cpost]', d).addEventListener('click', post);
   $('[data-cinput]', d).addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); post(); } });
 }
@@ -538,7 +538,7 @@ setInterval(() => { if (dreaming) { const r = () => (Math.random() * 4 - 2).toFi
 setInterval(() => { if (H.tv) H.render('remote'); }, 60000);
 setInterval(() => { if (H.tv && H.cfg.token && !document.hidden) H.syncNow(); }, 30000);
 setInterval(() => { if (P.view === 'chat' && H.cfg.code && !document.hidden) H.syncNow(); }, 4000);
-H.X.install({ A, C, F, modal, field, opts, toast });
+H.X.install({ A, C, F, modal, field, opts, toast, wireComments, commentsBlock });
 applyTheme();
 draw();
 if (H.weatherPlace()) H.weatherRefresh();

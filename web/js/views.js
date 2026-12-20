@@ -17,13 +17,14 @@ const IC = {
   plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="m15 5-7 7 7 7"/>', right:'<path d="m9 5 7 7-7 7"/>',
   sync:'<path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4m2 2v-3h-3"/>',
   meals:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4M17 3c-2 1.5-3 4-3 7 0 1.7 1 3 3 3v8"/>',
+  photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', play:'<path d="M7 5v14l12-7z"/>', stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 H.ico = ico;
 H.logo = () => window.HearthMark();
 
-H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['meals','Meals'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
+H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['meals','Meals'],['photos','Photos'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
 
 const who = id => { const m = H.member(id); return m ? `<span class="who" style="--c:${m.color}">${e(m.name)}</span>` : ''; };
 const whos = ids => (ids || []).map(who).join(' ');
@@ -324,7 +325,7 @@ const notifyPanel = () => {
     ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-act="notify-kind" data-k="next" ${n.next ? 'checked' : ''}><span>Show my next event on the lock screen</span></label>${chk('brief', 'Daily briefing (events, tasks and weather at 7 am)')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
       <div><div class="muted small" style="margin-bottom:6px">Remind me before an event</div><div class="seg">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button data-act="notify-lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div></div></div>` : ''}</section>`;
 };
-V.more = () => `${head('More', '')}<div class="menu tiles">${['money','groceries','meals','goals','chat','ideas','household'].filter(k => k !== 'money' || H.canSeeMoney()).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
+V.more = () => `${head('More', '')}<div class="menu tiles">${['money','groceries','meals','photos','goals','chat','ideas','household'].filter(k => k !== 'money' || H.canSeeMoney()).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
 
 /* ================= Chat ================= */
 const when = u => { const d = new Date(u), same = H.ymd(d) === H.today(); return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };
@@ -352,6 +353,7 @@ V.ideas = () => {
 
 /* ================= TV board ================= */
 V.tv = () => {
+  if ((H.dream || H.ui.tvPhotos) && H.X.photoFrame) { const f = H.X.photoFrame(); if (f) return f; }
   const t = H.today(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), ms = H.list('members'), week = P.tvWeek;
   const clock = now.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
   const dinner = H.mealOn(t);
@@ -387,7 +389,7 @@ V.tv = () => {
   const dn = [1, 2, 3, 4, 5].map(i => H.addDaysS(t, i)).map(d => [d, H.mealText(H.mealOn(d))]).filter(x => x[1]).slice(0, 3);
   if (!week && dn.length) slides.push(`<div class="tvs"><span class="tvk">Dinners ahead</span><div class="tvchips">${dn.map(([d, m]) => chip('', H.fmtDate(d, { weekday: 'short' }), e(m))).join('')}</div></div>`);
   const si = (H.ui.tvSlide || 0) % Math.max(1, slides.length);
-  return `<div class="tvboard" data-wx="${wxk}" data-alert="${H.X.alertLevel()}"><div class="wxfx" aria-hidden="true"></div><header class="tvh"><div><div class="tvclock">${clock}</div><div class="tvdate">${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}</div>${H.obs && H.obs(t).length ? `<div class="tvobs">${H.obs(t).slice(0, 2).map(o => e(o.name)).join(' · ')}</div>` : ''}</div>${wxb ? `<div class="tvwx">${wxb}</div>` : ''}<button class="btn tvmb" data-act="tv-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="${!!H.ui.tvMenu}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${H.ui.tvMenu ? `<div class="tvmenu tools" role="menu">${btn('tv-mode', week ? 'Show today' : 'Show the week', 'primary')}${btn('tv-refresh', 'Refresh', 'ghost')}${btn('tv-theme', 'Theme: ' + ({ dark:'Dark', light:'Light', auto:'Auto' }[P.theme] || 'Dark'), 'ghost')}${btn('tv-idle', 'Dim after: ' + (+P.tvIdle ? P.tvIdle + ' min' : 'Off'), 'ghost')}${window.HearthNative && HearthNative.openScreensaverSettings ? btn('tv-saver', 'TV screen saver', 'ghost') : ''}${btn('signout', 'Sign out', 'ghost')}</div>` : ''}</header>${H.X.alertBar(true)}${party.length ? `<div class="tvparty" role="status">${party.map(x => `<span>${x.emoji}</span> ${x.kind === 'birthday' ? `Happy birthday, ${e(x.name)}!${x.age ? ` Turning ${x.age} today` : ''}` : e(x.title)} <span>${x.emoji}</span>`).join(' &nbsp; ')}</div>` : ''}${body}<footer class="tvf" data-n="${slides.length}">${slides.map((x, i) => x.replace('class="tvs', `class="tvs${i === si ? ' on' : ''}`)).join('')}</footer></div>`;
+  return `<div class="tvboard" data-wx="${wxk}" data-alert="${H.X.alertLevel()}"><div class="wxfx" aria-hidden="true"></div><header class="tvh"><div><div class="tvclock">${clock}</div><div class="tvdate">${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}</div>${H.obs && H.obs(t).length ? `<div class="tvobs">${H.obs(t).slice(0, 2).map(o => e(o.name)).join(' · ')}</div>` : ''}</div>${wxb ? `<div class="tvwx">${wxb}</div>` : ''}<button class="btn tvmb" data-act="tv-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="${!!H.ui.tvMenu}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${H.ui.tvMenu ? `<div class="tvmenu tools" role="menu">${btn('tv-mode', week ? 'Show today' : 'Show the week', 'primary')}${H.list('photos').length ? btn('tv-photos', 'Photo frame') : ''}${btn('tv-refresh', 'Refresh', 'ghost')}${btn('tv-theme', 'Theme: ' + ({ dark:'Dark', light:'Light', auto:'Auto' }[P.theme] || 'Dark'), 'ghost')}${btn('tv-idle', 'Dim after: ' + (+P.tvIdle ? P.tvIdle + ' min' : 'Off'), 'ghost')}${window.HearthNative && HearthNative.openScreensaverSettings ? btn('tv-saver', 'TV screen saver', 'ghost') : ''}${btn('signout', 'Sign out', 'ghost')}</div>` : ''}</header>${H.X.alertBar(true)}${party.length ? `<div class="tvparty" role="status">${party.map(x => `<span>${x.emoji}</span> ${x.kind === 'birthday' ? `Happy birthday, ${e(x.name)}!${x.age ? ` Turning ${x.age} today` : ''}` : e(x.title)} <span>${x.emoji}</span>`).join(' &nbsp; ')}</div>` : ''}${body}<footer class="tvf" data-n="${slides.length}">${slides.map((x, i) => x.replace('class="tvs', `class="tvs${i === si ? ' on' : ''}`)).join('')}</footer></div>`;
 };
 
 H.taskRow = taskRow;
