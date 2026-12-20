@@ -760,3 +760,17 @@ html.dream:root[data-theme] .tvcol{background:#050506}
 .tvboard .tvcol.day .tvev{font-size:1rem}.tvboard .tvcol.day .tvev span{font-size:.85rem}
 .tvboard .tvcol h3{font-size:1rem}
 .tvboard .tvcol h2{font-size:1.7rem}.tvboard .tvcol.day h2{font-size:1.2rem}
+/* ===== Launch screen (phone app) ===== */
+.splash{font-family:"Atkinson",system-ui,sans-serif;position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+.splash.out{opacity:0;pointer-events:none}
+.splash svg{width:min(46vw,200px);height:auto}
+.splash h1{color:#F5F5F7;margin-top:22px;font-size:2.3rem;letter-spacing:-.02em;opacity:0;animation:splashup .6s .9s forwards}
+.splash p{color:#8D8D96;margin-top:6px;opacity:0;animation:splashup .6s 1.3s forwards}
+.splash [class^=r]{stroke-dasharray:1;stroke-dashoffset:1;animation:splashdraw .5s ease-out forwards}
+.splash .r0{animation-delay:.05s}.splash .r1{animation-delay:.17s}.splash .r2{animation-delay:.29s}.splash .r3{animation-delay:.41s}.splash .r4{animation-delay:.53s}
+.splash .fl{transform-box:fill-box;transform-origin:50% 100%;opacity:0;animation:splashflame .6s .5s ease-out forwards,splashflick 1.8s 1.2s ease-in-out infinite}
+@keyframes splashdraw{to{stroke-dashoffset:0}}
+@keyframes splashup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes splashflame{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes splashflick{50%{transform:scale(1.05,.95) skewX(-2deg)}}
+@media (prefers-reduced-motion:reduce){.splash *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}}
