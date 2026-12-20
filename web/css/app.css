@@ -726,3 +726,31 @@ html.dream .wxfx,html.dream .tvparty,html.dream .balloons{display:none}
 .grid.g3+.cds{margin-top:18px}
 
 .brief{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:14px 18px;border-radius:20px;background:var(--sunk);cursor:pointer;color:inherit;text-decoration:none}.brief>div{display:flex;flex-direction:column;gap:2px;min-width:0}.brief span{overflow-wrap:anywhere}.brief>span{font-size:26px;opacity:.6}
+
+/* ===== Hearth cards: dynamic, colour-tinted cards, progress rings, floating tab bar, tile menu =====
+   Keeps the true-black dark skin and the light skin; people's colours tint their own cards. */
+:root[data-theme=dark]{--bg:#000;--surface:#0B0B0C;--sunk:#161618;--line:#222226}
+:root{--r:28px}
+.panel,.tvcol{border-radius:28px}
+:root:not([data-theme=dark]) .panel{box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);border-color:transparent}
+.panel.lane{background:var(--surface);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,var(--surface)),var(--surface) 62%);border-top:0;overflow:hidden}
+:root[data-theme=dark] .panel.lane{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,#000),var(--surface) 62%)}
+.panel.lane>header{align-items:center;gap:12px}.panel.lane>header h3{flex:1;font-size:1.1rem}
+.ring{--s:46px;flex:none;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p,0)*1%),color-mix(in srgb,var(--c) 22%,transparent) 0)}
+.ring b{width:calc(var(--s) - 10px);height:calc(var(--s) - 10px);border-radius:50%;display:grid;place-items:center;background:var(--surface);font-size:1.05rem;color:var(--ink)}
+.brief{background:linear-gradient(135deg,color-mix(in srgb,var(--ink) 16%,var(--surface)),var(--surface));border:1px solid var(--line);border-radius:28px}
+:root[data-theme] .tvcol{background:var(--surface);background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--line)) 15%,var(--surface)),var(--surface) 50%)}
+html.dream:root[data-theme] .tvcol{background:#050506}
+/* More: a grid of colourful tiles */
+.menu.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.menu.tiles a{--h:#6366F1;flex-direction:column;justify-content:center;gap:10px;aspect-ratio:1;padding:8px;border:0;border-radius:26px;text-align:center;font-size:.85rem;background:color-mix(in srgb,var(--h) 20%,var(--surface))}
+.menu.tiles a svg{width:30px;height:30px;color:var(--h)}
+.menu.tiles a:nth-child(7n+1){--h:#22C55E}.menu.tiles a:nth-child(7n+2){--h:#F97316}.menu.tiles a:nth-child(7n+3){--h:#EC4899}.menu.tiles a:nth-child(7n+4){--h:#8B5CF6}.menu.tiles a:nth-child(7n+5){--h:#0EA5E9}.menu.tiles a:nth-child(7n+6){--h:#EAB308}.menu.tiles a:nth-child(7n){--h:#14B8A6}
+@media (max-width:760px){
+  main{padding-bottom:128px}
+  .tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 6px;border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .tabbar a{padding:6px 0;border-radius:999px}
+  .tabbar a[aria-current=page]{background:var(--ink);color:var(--bg)}
+  .tabbar a[aria-current=page] svg{color:var(--bg)}
+}
+@media (max-width:760px){.tabbar a::before{display:none}}

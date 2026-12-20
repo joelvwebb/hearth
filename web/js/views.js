@@ -66,7 +66,7 @@ V.today = () => {
   const hr = new Date().getHours(), hello = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   const lanes = ms.map(m => {
     const mine = occ.filter(o => H.hasMember(o.ev, m.id)), total = mine.reduce((a, o) => a + o.min, 0);
-    return `<section class="panel" style="border-top:4px solid ${m.color}"><header><h3>${e(m.name)}</h3><span class="muted small">${mine.length ? H.dur(total) + ' booked' : 'Nothing booked'}</span></header>
+    return `<section class="panel lane" style="--c:${m.color};--p:${Math.min(100, Math.round(total / 4.8))}"><header><span class="ring" aria-hidden="true"><b>${e(m.name.slice(0, 1))}</b></span><h3>${e(m.name)}</h3><span class="muted small">${mine.length ? H.dur(total) + ' booked' : 'Nothing booked'}</span></header>
       <div class="list">${mine.map(o => `<div class="item" style="padding:7px 0"><span class="muted small num" style="width:128px;flex:none">${whenRange(o)}</span><button class="btn ghost" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="ev-edit" data-id="${o.id}" data-kind="${o.kind}" data-date="${o.date}">${e(o.ev.title)}</button></div>`).join('') || '<p class="muted small">Free day.</p>'}</div></section>`;
   }).join('');
   return head(`${hello}`, `${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}${H.cfg.name ? ' · ' + e(H.cfg.name) : ''}${H.obs && H.obs(t).length ? '<br><span class="obsline">' + H.obs(t).map(o => e(o.name)).join(' · ') + '</span>' : ''}`, btn('ev-new', ico('plus') + 'Add to calendar', 'primary', `data-date="${t}"`)) +
@@ -324,7 +324,7 @@ const notifyPanel = () => {
     ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}${chk('brief', 'Daily briefing (events, tasks and weather at 7 am)')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
       <div><div class="muted small" style="margin-bottom:6px">Remind me before an event</div><div class="seg">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button data-act="notify-lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div></div></div>` : ''}</section>`;
 };
-V.more = () => `${head('More', '')}<div class="menu panel" style="padding:0">${['money','groceries','meals','goals','chat','ideas','household'].filter(k => k !== 'money' || H.canSeeMoney()).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
+V.more = () => `${head('More', '')}<div class="menu tiles">${['money','groceries','meals','goals','chat','ideas','household'].filter(k => k !== 'money' || H.canSeeMoney()).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
 
 /* ================= Chat ================= */
 const when = u => { const d = new Date(u), same = H.ymd(d) === H.today(); return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };
