@@ -55,7 +55,13 @@ function build(db, role, user, opts = {}) {
       due.length ? `${due.length} task${due.length > 1 ? 's' : ''} due: ` + due.slice(0, 3).map(x => x.title).join(', ') + (due.length > 3 ? '…' : '') : '', clip(opts.wx, 120)].filter(Boolean);
     items.push({ id: 'brief:' + today, kind: 'brief', title: `Today: ${evs.length} event${evs.length === 1 ? '' : 's'}, ${due.length} task${due.length === 1 ? '' : 's'} due`, text: lines.join('\n').slice(0, 400), act: 'go:today' });
   }
-  return { now: t, items };
+  let next = null;
+  if (opts.next) {   // shown as a standing notification, so it also reaches phones that cannot put widgets on the lock screen
+    const names = id => (live(db.members).find(m => m.id === id) || {}).name;
+    const ev = live(db.events).filter(e => !e.allDay && e.start && matches(e, today) && mins(e.start) >= nowMin).sort((a, b) => mins(a.start) - mins(b.start))[0];
+    if (ev) { const who = (ev.members || []).map(names).filter(Boolean).join(', '); next = { title: clip(ev.title, 80), text: `${t12(mins(ev.start))}${ev.end ? ' to ' + t12(mins(ev.end)) : ''}${who ? ' · ' + who : ''}` }; }
+  }
+  return { now: t, items, next };
 }
 
 module.exports = { build };

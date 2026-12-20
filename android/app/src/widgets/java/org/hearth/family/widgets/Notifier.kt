@@ -25,6 +25,7 @@ object Notifier {
     private const val PREFS = "hearth_notify"
     private const val EVERY = 10 * 60 * 1000L
     const val ACTION = "org.hearth.family.NOTIFY_POLL"
+    private const val NEXT_ID = 7
 
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, 0)
 
@@ -39,9 +40,10 @@ object Notifier {
         val changedHouse = old.getString("code", "") != o.optString("code") || old.getString("url", "") != o.optString("url")
         old.edit().putBoolean("on", on).putString("url", o.optString("url").trimEnd('/')).putString("code", o.optString("code")).putString("token", o.optString("token"))
             .putString("tz", o.optString("tz")).putBoolean("chat", o.optBoolean("chat", true)).putBoolean("sug", o.optBoolean("sug", true))
-            .putString("sig", sig).putInt("ev", o.optInt("ev", 30)).putBoolean("tasks", o.optBoolean("tasks", true)).putBoolean("brief", o.optBoolean("brief", true)).putString("wx", o.optString("wx")).apply()
+            .putString("sig", sig).putInt("ev", o.optInt("ev", 30)).putBoolean("tasks", o.optBoolean("tasks", true)).putBoolean("brief", o.optBoolean("brief", true)).putBoolean("next", o.optBoolean("next", false)).putString("wx", o.optString("wx")).apply()
         if (changedHouse || !on) old.edit().remove("seen").putBoolean("primed", false).apply()
         if (on) schedule(ctx, 60_000L) else cancel(ctx)
+        if (!on || !o.optBoolean("next", false)) ctx.getSystemService(NotificationManager::class.java).cancel(NEXT_ID)
     }
 
     /** The app is on screen (set by MainActivity): the person can already see new things, so stay quiet. */
@@ -64,6 +66,7 @@ object Notifier {
         ch("chat", "Family chat", NotificationManager.IMPORTANCE_HIGH, "New messages from the family")
         ch("event", "Event reminders", NotificationManager.IMPORTANCE_HIGH, "Shortly before an event starts")
         ch("ideas", "Suggestions", NotificationManager.IMPORTANCE_DEFAULT, "New suggestions and replies to yours")
+        ch("next", "Next event", NotificationManager.IMPORTANCE_LOW, "A standing note, visible on the lock screen, with your next event today")
         ch("brief", "Daily briefing", NotificationManager.IMPORTANCE_DEFAULT, "A morning summary of the day: events, tasks and weather")
         ch("tasks", "Tasks due", NotificationManager.IMPORTANCE_DEFAULT, "A morning note of what is due today")
     }
@@ -75,14 +78,16 @@ object Notifier {
         val q = "tz=" + Uri.encode(sp.getString("tz", "").takeIf { !it.isNullOrEmpty() } ?: TimeZone.getDefault().id) +
             "&chat=" + (if (sp.getBoolean("chat", true)) 1 else 0) + "&sug=" + (if (sp.getBoolean("sug", true)) 1 else 0) +
             "&ev=" + sp.getInt("ev", 30) + "&tasks=" + (if (sp.getBoolean("tasks", true)) 1 else 0) +
-            "&brief=" + (if (sp.getBoolean("brief", true)) 1 else 0) + "&wx=" + Uri.encode(sp.getString("wx", ""))
+            "&next=" + (if (sp.getBoolean("next", false)) 1 else 0) + "&brief=" + (if (sp.getBoolean("brief", true)) 1 else 0) + "&wx=" + Uri.encode(sp.getString("wx", ""))
         val c = URL("${sp.getString("url", "")}/api/h/${sp.getString("code", "")}/notify?$q").openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15000; c.readTimeout = 20000
             c.setRequestProperty("Authorization", "Bearer " + sp.getString("token", ""))
             if (c.responseCode == 401 || c.responseCode == 404) { sp.edit().putBoolean("on", false).apply(); return }   // signed out or household gone: stop quietly
             if (c.responseCode != 200) return
-            val items = JSONObject(c.inputStream.bufferedReader().readText()).optJSONArray("items") ?: JSONArray()
+            val body = c.inputStream.bufferedReader().readText()
+            val items = JSONObject(body).optJSONArray("items") ?: JSONArray()
+            showNext(ctx, sp.getBoolean("next", false), JSONObject(body).optJSONObject("next"))
             val seen = try { JSONArray(sp.getString("seen", "[]")) } catch (e: Exception) { JSONArray() }
             val have = LinkedHashSet<String>().also { set -> for (i in 0 until seen.length()) set.add(seen.getString(i)) }
             val primed = sp.getBoolean("primed", false)
@@ -101,6 +106,17 @@ object Notifier {
         } finally { c.disconnect() }
     }
 
+    /** One standing notification for the next event today, replaced on every check and removed when there is none. */
+    private fun showNext(ctx: Context, on: Boolean, next: JSONObject?) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!on || next == null || !nm.areNotificationsEnabled()) { nm.cancel(NEXT_ID); return }
+        channels(ctx)
+        val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("hearth_action", "cal:" + java.time.LocalDate.now())
+        val tap = PendingIntent.getActivity(ctx, NEXT_ID, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        nm.notify(NEXT_ID, android.app.Notification.Builder(ctx, "next").setSmallIcon(R.drawable.ic_launcher_monochrome).setContentTitle(next.optString("title")).setContentText(next.optString("text"))
+            .setSubText("Next up").setOngoing(true).setOnlyAlertOnce(true).setVisibility(android.app.Notification.VISIBILITY_PUBLIC).setContentIntent(tap).setCategory(android.app.Notification.CATEGORY_EVENT).build())
+    }
+
     private fun post(ctx: Context, it: JSONObject) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (!nm.areNotificationsEnabled()) return
@@ -111,7 +127,7 @@ object Notifier {
         val n = android.app.Notification.Builder(ctx, kind).setSmallIcon(R.drawable.ic_launcher_monochrome).setContentTitle(it.optString("title")).setContentText(it.optString("text"))
             .setStyle(android.app.Notification.BigTextStyle().bigText(it.optString("text"))).setContentIntent(tap).setAutoCancel(true)
             .setCategory(if (kind == "event") android.app.Notification.CATEGORY_REMINDER else if (kind == "chat") android.app.Notification.CATEGORY_MESSAGE else android.app.Notification.CATEGORY_RECOMMENDATION)
-            .setGroup("hearth_$kind").build()
+            .setGroup("hearth_$kind").setVisibility(android.app.Notification.VISIBILITY_PUBLIC).build()
         nm.notify(id.hashCode(), n)
     }
 }

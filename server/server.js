@@ -265,7 +265,7 @@ http.createServer(async (req, res) => {
         }
         if (sub === 'notify' && req.method === 'GET') {   // what the Android app should alert about; the app polls this and remembers what it has shown
           const q = k => url.searchParams.get(k);
-          return send(res, 200, require('./notify').build(view(h.db, role), role, user, { tz: q('tz'), chat: q('chat') === '1', sug: q('sug') === '1', ev: q('ev'), tasks: q('tasks') === '1', brief: q('brief') === '1', wx: q('wx') }));
+          return send(res, 200, require('./notify').build(view(h.db, role), role, user, { tz: q('tz'), chat: q('chat') === '1', sug: q('sug') === '1', ev: q('ev'), tasks: q('tasks') === '1', brief: q('brief') === '1', next: q('next') === '1', wx: q('wx') }));
         }
         if (role !== 'admin') return err(res, 403, 'Only a parent (admin) can manage accounts.');
         if (sub === 'pair' && req.method === 'POST') {   // a parent approves the pairing code shown on a TV; it becomes a view-only Display account

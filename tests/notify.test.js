@@ -40,3 +40,9 @@ test('morning briefing lists today, tasks and the weather, only after 7 am and o
   assert.deepEqual(ids(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: '2026-12-14T06:00:00Z', brief: true })), []);
   assert.deepEqual(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW }).items, []);
 });
+
+test('next event: the soonest timed event still ahead today, only when asked', () => {
+  assert.deepEqual(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW, next: true }).next, { title: 'Soccer', text: '3:20 pm to 4:30 pm · Alex' });
+  assert.equal(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: '2026-12-14T20:00:00Z', next: true }).next, null);
+  assert.equal(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW }).next, null);
+});

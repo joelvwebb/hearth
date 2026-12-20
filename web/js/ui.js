@@ -115,7 +115,7 @@ let lastNotify = '';
 H.pushNotify = () => {
   if (!H.notifyOK()) return;
   const n = H.prefs.notify || {}, ready = H.cfg.token && H.cfg.code && (H.cfg.url || '').startsWith('https://');
-  const cfg = JSON.stringify({ enabled: !!n.on && !!ready, url: H.cfg.url || '', code: H.cfg.code || '', token: H.cfg.token || '', tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '', chat: n.chat !== false, sug: n.sug !== false, ev: n.ev == null ? 30 : n.ev, tasks: n.tasks !== false, brief: n.brief !== false, wx: H.X.weatherLine() });
+  const cfg = JSON.stringify({ enabled: !!n.on && !!ready, url: H.cfg.url || '', code: H.cfg.code || '', token: H.cfg.token || '', tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '', chat: n.chat !== false, sug: n.sug !== false, ev: n.ev == null ? 30 : n.ev, tasks: n.tasks !== false, brief: n.brief !== false, next: !!n.next, wx: H.X.weatherLine() });
   if (cfg === lastNotify) return; lastNotify = cfg;
   try { HearthWidgets.notifyConfig(cfg); } catch {}
 };
@@ -365,7 +365,7 @@ Object.assign(A, {
     } else { n.on = false; H.savePrefs(); toast('Notifications off'); }
     H.pushNotify(); H.render();
   },
-  'notify-kind': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n[el.dataset.k] = n[el.dataset.k] === false; H.savePrefs(); H.pushNotify(); H.render(); },
+  'notify-kind': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n[el.dataset.k] = el.dataset.k === 'next' ? !n.next : n[el.dataset.k] === false; H.savePrefs(); H.pushNotify(); H.render(); },
   'notify-lead': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n.ev = +el.dataset.v; H.savePrefs(); H.pushNotify(); H.render(); },
   'notify-allow': () => { try { HearthWidgets.notifyAsk(); } catch {} },
   'sync-now': async el => {
