@@ -754,3 +754,9 @@ html.dream:root[data-theme] .tvcol{background:#050506}
   .tabbar a[aria-current=page] svg{color:var(--bg)}
 }
 @media (max-width:760px){.tabbar a::before{display:none}}
+/* TV: event text sized for reading from across the room */
+.tvboard .tvev{font-size:1.3rem;line-height:1.25;padding:.55rem .8rem;margin-bottom:.5rem}
+.tvboard .tvev span{font-size:1.02rem}
+.tvboard .tvcol.day .tvev{font-size:1rem}.tvboard .tvcol.day .tvev span{font-size:.85rem}
+.tvboard .tvcol h3{font-size:1rem}
+.tvboard .tvcol h2{font-size:1.7rem}.tvboard .tvcol.day h2{font-size:1.2rem}
