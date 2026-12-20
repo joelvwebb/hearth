@@ -35,7 +35,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun snapshot(json: String) {
             try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("save", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {}
-            /** Task ticks made on a widget, waiting for the web app to apply them. */
+        }
+
         /** Notifications (phone only): the web app hands over the server, sign-in and choices; the phone checks every few minutes. */
         @JavascriptInterface
         fun notifyConfig(json: String) { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("configure", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {} }
@@ -52,8 +53,7 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface
-        fun takePending(): String = try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("takePending", android.content.Context::class.java).invoke(null, applicationContext) as String } catch (_: Throwable) { "{}" }
-    }
+        fun takePending(): String = try { Class.forName("org.hearth.family.widgets.WidgetData").getMethod("takePending", android.content.Context::class.java).invoke(null, applicationContext) as String } catch (_: Throwable) { "{}" }   // task ticks made on a widget, waiting for the web app to apply them
     }
 
     /** Lets the web app save a backup file to Downloads, since a WebView cannot download blob links. */
@@ -106,6 +106,7 @@ class MainActivity : Activity() {
                 if (r.url.scheme == "https" || r.url.scheme == "http") try { startActivity(Intent(Intent.ACTION_VIEW, r.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                 return true
             }
+            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { runOnUiThread { recreate() }; return true }
             override fun onPageFinished(v: WebView, url: String) { pendingAction?.let { runAction(it); pendingAction = null } }
         }
         web.webChromeClient = object : WebChromeClient() {

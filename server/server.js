@@ -79,7 +79,6 @@ const merge = (a, b) => {
 // admin: parents. adult: full use, cannot manage people. kid: tasks, groceries and time logs, no money. viewer: read-only (wall display).
 const ROLES = ['admin', 'adult', 'kid', 'viewer'];
 const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files'], viewer: [] };
-WRITE.adult = WRITE.adult; // adults and admins can write every collection except people (adults)
 const STAMPED = ['comments', 'suggestions', 'chat']; // posts carry the author; the server sets it so names cannot be faked
 const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'] };
 for (const h of Object.values(store.houses)) h.members = h.members.map((m, i) => typeof m === 'string' ? { uid: m, role: i === 0 ? 'admin' : 'kid' } : m);
@@ -146,7 +145,7 @@ const send = (res, code, body, type = 'application/json') => {
 };
 const readBody = req => new Promise((ok, no) => {
   let n = 0; const chunks = [];
-  req.on('data', c => { n += c.length; if (n > 8e6) { no(new Error('That upload is too large.')); req.destroy(); } else chunks.push(c); });
+  req.on('data', c => { n += c.length; if (n > 9e6) { no(new Error('That upload is too large.')); req.destroy(); } else chunks.push(c); });
   req.on('end', () => { try { ok(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch { no(new Error('Bad request.')); } });
 });
 const auth = req => { const m = (req.headers.authorization || '').match(/^Bearer ([\w-]{20,})$/); if (!m) return null; const s = store.sessions[sha(m[1])]; if (!s || s.exp < Date.now()) return null; return store.users[s.uid] || null; };
@@ -154,7 +153,7 @@ const session = u => { const t = crypto.randomBytes(32).toString('base64url'); s
 const err = (res, code, msg) => send(res, code, { error: msg });
 
 http.createServer(async (req, res) => {
-  const ip = (TRUST_PROXY && (req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress, url = new URL(req.url, 'http://x');
+  const ip = (TRUST_PROXY && (req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress, url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') return send(res, 204, '');
   if (PROD && TRUST_PROXY && req.headers['x-forwarded-proto'] !== 'https') return err(res, 403, 'Use https.');
   try {
@@ -290,7 +289,6 @@ http.createServer(async (req, res) => {
           if (!tgt) return err(res, 400, 'Pick a person.');
           if (tgt.role === 'admin' && admins(h) < 2) return err(res, 400, 'A household needs at least one admin.');
           h.members = h.members.filter(x => x !== tgt); const u = store.users[tgt.uid]; if (u) u.houses = u.houses.filter(c => c !== m[1]);
-          for (const [k, v] of Object.entries(store.sessions)) if (v.uid === tgt.uid && !(u && u.houses.length)) { /* keep sessions; they simply lose access to this household */ }
           dirty = true; return send(res, 200, { people: people() });
         }
         if (sub === 'user') {   // a parent creates an account for a kid, partner or the TV display
@@ -305,7 +303,7 @@ http.createServer(async (req, res) => {
     // static web app
     let f = decodeURIComponent(p); if (f.endsWith('/')) f += 'index.html';
     const file = path.normalize(path.join(WEB, f));
-    if (!file.startsWith(WEB) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
+    if (!file.startsWith(WEB + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
     res.writeHead(200, { ...SEC, 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     fs.createReadStream(file).pipe(res);
   } catch (e) { err(res, 400, e.message); }
