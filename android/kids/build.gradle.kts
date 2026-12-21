@@ -5,14 +5,14 @@ plugins {
 // Hearth Kids: the web app in kid mode, wrapped in a launcher that a parent sets up as the phone's device owner (docs/kids.md).
 android {
     namespace = "org.hearth.family.kids"
-    base.archivesName.set("Hearth-kids-" + ((findProperty("versionName") as String?) ?: "1.4.0"))
+    base.archivesName.set("Hearth-kids-" + ((findProperty("versionName") as String?) ?: "1.5.0"))
     compileSdk = 34
     defaultConfig {
         applicationId = "org.hearth.family.kids"
         minSdk = 26
         targetSdk = 34
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 5
-        versionName = (findProperty("versionName") as String?) ?: "1.4.0"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 6
+        versionName = (findProperty("versionName") as String?) ?: "1.5.0"
         buildConfigField("String", "START", "\"file:///android_asset/web/index.html?kids=1\"")
     }
     buildFeatures { buildConfig = true }

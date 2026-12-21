@@ -22,10 +22,11 @@ const pushKids = () => { if (!H.kids || !K() || !H.cfg.token) return; const c = 
 H.pushKids = pushKids; setInterval(pushKids, 5000); setTimeout(pushKids, 1500);
 
 H.V.kapps = () => {
-  const apps = json('apps'), used = apps.reduce((n, a) => n + (a.used || 0), 0);
+  const apps = json('apps'), used = apps.reduce((n, a) => n + (a.used || 0), 0), bed = String(call('bedtime') || '');
   return `<div class="head"><div><h1>Hi ${e(((H.cfg.user || {}).name || '').split(' ')[0] || 'there')}</h1><p class="sub">${mins(used)} of screen time today</p></div><div class="tools"><button class="btn ghost" data-act="kparent" aria-label="Parent settings">${H.ico('household')}Parents</button></div></div>
+  ${bed ? `<p class="small" role="status" style="background:var(--sc);padding:12px 16px;border-radius:16px;margin-bottom:12px"><b>Bedtime.</b> Apps come back at ${H.t12(H.mins(bed))}. You can still call and message the people on your list.</p>` : ''}
   <section class="panel kq"><label><span>Volume</span><input type="range" min="0" max="100" data-kq="vol" value="${+call('getVolume') || 50}" aria-label="Volume"></label><label><span>Brightness</span><input type="range" min="5" max="100" data-kq="bri" value="${+call('getBrightness') || 60}" aria-label="Brightness"></label></section>
-  <div class="kgrid">${apps.map(a => { const out = a.lim && a.used >= a.lim; return `<button type="button" class="ktile ${out ? 'out' : ''}" data-act="kapp" data-p="${e(a.p)}"><span class="kicon">${a.i ? `<img alt="" src="data:image/png;base64,${a.i}">` : e((a.l || '?')[0])}</span><b>${e(a.l)}</b><small>${out ? 'Time is up for today' : a.lim ? `${mins(Math.max(0, a.lim - a.used))} left` : a.used ? mins(a.used) + ' today' : ' '}</small></button>`; }).join('') || '<div class="empty">No apps yet. A parent can choose which apps appear here.</div>'}</div>`;
+  <div class="kgrid">${apps.map(a => { const out = bed || (a.lim && a.used >= a.lim); return `<button type="button" class="ktile ${out ? 'out' : ''}" data-act="kapp" data-p="${e(a.p)}"><span class="kicon">${a.i ? `<img alt="" src="data:image/png;base64,${a.i}">` : e((a.l || '?')[0])}</span><b>${e(a.l)}</b><small>${bed ? 'Bedtime' : out ? 'Time is up for today' : a.lim ? `${mins(Math.max(0, a.lim - a.used))} left` : a.used ? mins(a.used) + ' today' : ' '}</small></button>`; }).join('') || '<div class="empty">No apps yet. A parent can choose which apps appear here.</div>'}</div>`;
 };
 document.addEventListener('input', ev => { const q = ev.target.closest && ev.target.closest('[data-kq]'); if (q) call(q.dataset.kq === 'vol' ? 'setVolume' : 'setBrightness', +q.value); });
 
@@ -69,6 +70,13 @@ H.V.kids = () => {
       <div class="item" style="align-items:flex-start"><div class="grow"><b>Location</b>${loc ? `<div>${e(loc.place || 'Checked in')}${loc.note ? ' · ' + e(loc.note) : ''}</div><div class="muted small">${ago(loc.u)} · <a href="https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lon}#map=16/${loc.lat}/${loc.lon}" target="_blank" rel="noopener">Open map</a></div>` : '<div class="muted small">No check-in yet</div>'}</div>
         <div class="tools"><button class="btn sm primary" data-act="checkin-ping" data-force="1" data-uid="${e(k.uid)}" data-name="${e(k.name)}">Check now</button></div></div>
       <details><summary class="btn sm" style="display:inline-flex;margin-top:10px">Apps and time limits</summary><div class="list" style="margin-top:8px">${(st && st.installed || []).map(a => { const c = cfg.apps.find(x => x.p === a.p); return `<div class="item"><label class="grow" style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" data-act="kid-app" data-uid="${e(k.uid)}" data-p="${e(a.p)}" data-l="${e(a.l)}" ${c ? 'checked' : ''}><span>${e(a.l)}</span></label>${c ? `<button class="btn sm" data-act="kid-limit" data-uid="${e(k.uid)}" data-p="${e(a.p)}">${c.lim ? mins(c.lim) + ' a day' : 'No limit'}</button>` : ''}</div>`; }).join('') || '<p class="muted small">The phone has not listed its apps yet.</p>'}</div></details>
+      <details><summary class="btn sm" style="display:inline-flex;margin-top:10px">Bedtime, web and calls</summary><form data-form="kid-rules" class="stack" style="margin-top:8px"><input type="hidden" name="uid" value="${e(k.uid)}">
+        <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" name="bedOn" ${(cfg.bed || {}).on ? 'checked' : ''}><span>Bedtime: apps pause overnight (calls to their list still work)</span></label>
+        <div class="row"><label class="f"><span>From</span><input type="time" name="from" value="${e((cfg.bed || {}).from || '21:00')}"></label><label class="f"><span>Until</span><input type="time" name="to" value="${e((cfg.bed || {}).to || '07:00')}"></label></div>
+        <label class="f"><span>Web filter</span><select name="web">${[['', 'Off'], ['cloudflare', 'Family filter (Cloudflare)'], ['cleanbrowsing', 'Family filter (CleanBrowsing)'], ['custom', 'My own private DNS host']].map(([v, l]) => `<option value="${v}" ${((cfg.web || '').startsWith('host:') ? 'custom' : cfg.web || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="f"><span>Private DNS host (only for "my own")</span><input type="text" name="host" value="${e((cfg.web || '').startsWith('host:') ? cfg.web.slice(5) : '')}" placeholder="dns.example.com" autocapitalize="off"></label>
+        <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" name="block" ${cfg.block === false ? '' : 'checked'}><span>Block calls to and from anyone not on their list</span></label>
+        <div><button class="btn primary" type="submit">Save</button></div></form></details>
       <details><summary class="btn sm" style="display:inline-flex;margin-top:10px">People they can call and message</summary><div class="list" style="margin-top:8px">${cfg.contacts.map((c, i) => `<div class="item"><div class="grow"><b>${e(c.n)}</b> <span class="muted small">${e(c.t)}</span></div><button class="btn sm ghost" data-act="kid-contact-del" data-uid="${e(k.uid)}" data-i="${i}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}
       <form data-form="kid-contact" class="row" style="margin-top:8px"><input type="hidden" name="uid" value="${e(k.uid)}"><input type="text" name="n" placeholder="Name" required aria-label="Name"><input type="tel" name="t" placeholder="Phone number" required aria-label="Phone number"><button class="btn primary" type="submit">Add</button></form></div></details></section>`;
   }).join('');
@@ -89,6 +97,12 @@ X.install = ui => {
     'kid-contact-del': el => { const c = cfgOf(el.dataset.uid); c.contacts = c.contacts.filter((_, i) => i !== +el.dataset.i); saveCfg(c); },
   });
   ui.F['kid-contact'] = (f, fd) => { const c = cfgOf(fd.get('uid')), t = String(fd.get('t')).replace(/[^\d+]/g, ''); if (t.length < 3) return ui.toast('Enter a phone number'); c.contacts = [...c.contacts, { n: String(fd.get('n')).trim().slice(0, 40), t }]; saveCfg(c); };
+  ui.F['kid-rules'] = (f, fd) => {
+    const c = cfgOf(fd.get('uid')), sel = fd.get('web'), host = String(fd.get('host') || '').trim().toLowerCase();
+    if (sel === 'custom' && !/^[a-z0-9][a-z0-9.-]{3,200}$/.test(host)) return ui.toast('Enter a host name like dns.example.com');
+    c.bed = { on: !!fd.get('bedOn'), from: fd.get('from') || '21:00', to: fd.get('to') || '07:00' }; c.web = sel === 'custom' ? 'host:' + host : sel; c.block = !!fd.get('block');
+    saveCfg(c); ui.toast('Saved. The phone picks it up within a few minutes.');
+  };
   ui.F['kids-pin'] = (f, fd) => { const err = f.querySelector('[data-pinerr]'), pin = fd.get('pin'); if (pin !== fd.get('pin2')) { err.textContent = 'The two PINs do not match.'; err.hidden = false; return; } const r = call('setPin', pin); if (r) { err.textContent = String(r); err.hidden = false; return; } H.render(); };
 };
 })();

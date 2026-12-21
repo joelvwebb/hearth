@@ -28,6 +28,8 @@ class KidsActivity : Activity() {
         @JavascriptInterface fun config(json: String) { Guard.saveSession(this@KidsActivity, json); GuardService.start(applicationContext); Thread { try { Guard.sync(applicationContext) } catch (_: Throwable) {} }.start() }
         @JavascriptInterface fun apps(): String = try { Guard.apps(this@KidsActivity).toString() } catch (_: Throwable) { "[]" }
         @JavascriptInterface fun launch(pkg: String): String = try { Guard.launch(this@KidsActivity, pkg) } catch (e: Throwable) { "Could not open that app." }
+        /** "" or the time bedtime ends, like "07:00". */
+        @JavascriptInterface fun bedtime(): String = Guard.bedtime(this@KidsActivity) ?: ""
         @JavascriptInterface fun contacts(): String = Guard.contacts(this@KidsActivity).toString()
         @JavascriptInterface fun call(phone: String): String {
             if (!Guard.approved(this@KidsActivity, phone)) return "That number is not on your list."

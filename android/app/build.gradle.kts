@@ -5,14 +5,14 @@ plugins {
 // The app itself is the web app in ../web, copied into assets/web by sync-web.sh.
 android {
     namespace = "org.hearth.family"
-    base.archivesName.set("Hearth-phone-" + ((findProperty("versionName") as String?) ?: "1.4.0"))   // version in the file name
+    base.archivesName.set("Hearth-phone-" + ((findProperty("versionName") as String?) ?: "1.5.0"))   // version in the file name
     compileSdk = 34
     defaultConfig {
         applicationId = "org.hearth.family"
         minSdk = 26
         targetSdk = 34
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 5
-        versionName = (findProperty("versionName") as String?) ?: "1.4.0"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 6
+        versionName = (findProperty("versionName") as String?) ?: "1.5.0"
         buildConfigField("String", "START", "\"file:///android_asset/web/index.html\"")
         buildConfigField("boolean", "TV", "false")
     }

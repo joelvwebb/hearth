@@ -146,9 +146,23 @@ object Guard {
     /** "" when the app was started, otherwise why not. The check happens here, not in the web page. */
     fun launch(ctx: Context, pkg: String): String {
         val a = cfgApps(ctx).firstOrNull { it.getString("p") == pkg } ?: return "That app is not allowed."
+        bedtime(ctx)?.let { return "It is bedtime. Apps are back at $it." }
         if (a.optInt("lim") > 0 && (usageToday(ctx)[pkg] ?: 0) >= a.optInt("lim")) return "Time is up for today."
         val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return "That app is not installed."
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return ""
+    }
+
+    /* ---------- bedtime ---------- */
+    private fun minutesOf(hhmm: String, fallback: Int): Int = try { hhmm.split(":").let { it[0].toInt() * 60 + it[1].toInt() } } catch (_: Exception) { fallback }
+    /** The time bedtime ends ("07:00") while it is bedtime now, otherwise null. Works across midnight. */
+    fun bedtime(ctx: Context): String? {
+        val b = cfg(ctx).optJSONObject("bed") ?: return null
+        if (!b.optBoolean("on")) return null
+        val from = minutesOf(b.optString("from"), 21 * 60)
+        val to = minutesOf(b.optString("to"), 7 * 60)
+        val now = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val inside = if (from <= to) now in from until to else now >= from || now < to
+        return if (inside) b.optString("to", "07:00") else null
     }
 
     /* ---------- the lock-down ---------- */
@@ -174,13 +188,26 @@ object Guard {
             val dialer = try { ctx.getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage } catch (_: Throwable) { null }
             d.setLockTaskPackages(a, (apps.map { it.getString("p") } + listOfNotNull(ctx.packageName, dialer)).toTypedArray())
             if (Build.VERSION.SDK_INT >= 28) d.setLockTaskFeatures(a, DevicePolicyManager.LOCK_TASK_FEATURE_HOME)
-            val over = apps.filter { it.optInt("lim") > 0 && (use[it.getString("p")] ?: 0) >= it.optInt("lim") }.map { it.getString("p") }.filter { all.contains(it) }
+            val night = bedtime(ctx) != null   // at bedtime every approved app is paused, whatever its limit
+            val over = apps.filter { night || (it.optInt("lim") > 0 && (use[it.getString("p")] ?: 0) >= it.optInt("lim")) }.map { it.getString("p") }.filter { all.contains(it) }
             val ok = apps.map { it.getString("p") }.filter { all.contains(it) && !over.contains(it) }
             if (over.isNotEmpty()) d.setPackagesSuspended(a, over.toTypedArray(), true)
             if (ok.isNotEmpty()) d.setPackagesSuspended(a, ok.toTypedArray(), false)
             d.addPersistentPreferredActivity(a, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME); addCategory(Intent.CATEGORY_DEFAULT) }, ComponentName(ctx, KidsActivity::class.java))
             grant(ctx)
+            filterWeb(ctx)
         } catch (_: Throwable) {}
+    }
+
+    /** Web filtering: a family DNS service (Private DNS, system-wide) set by the parent. It blocks adult and malicious sites in every app and browser that uses Android's DNS. */
+    private fun filterWeb(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 29) return
+        val web = cfg(ctx).optString("web")
+        val host = when { web == "cloudflare" -> "family.cloudflare-dns.com"; web == "cleanbrowsing" -> "family-filter-dns.cleanbrowsing.org"; web.startsWith("host:") && Regex("[a-z0-9][a-z0-9.-]{3,200}").matches(web.drop(5).lowercase()) -> web.drop(5).lowercase(); else -> "" }
+        if (host == p(ctx).getString("dns", "")) return
+        val d = dpm(ctx)
+        val r = if (host.isEmpty()) d.setGlobalPrivateDnsModeOpportunistic(admin(ctx)) else d.setGlobalPrivateDnsModeSpecifiedHost(admin(ctx), host)
+        if (r == DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR) p(ctx).edit().putString("dns", host).apply()   // on an error (for example no network yet) the next minute tries again
     }
 
     /** A parent has entered the PIN: lift the restrictions for a while so Settings, Wi-Fi and devices can be changed. */
@@ -199,6 +226,7 @@ object Guard {
         RESTRICT.forEach { try { d.clearUserRestriction(a, it) } catch (_: Throwable) {} }
         try { d.setPackagesSuspended(a, launchables(ctx).map { it.first }.toTypedArray(), false) } catch (_: Throwable) {}
         try { d.clearPackagePersistentPreferredActivities(a, ctx.packageName) } catch (_: Throwable) {}
+        try { if (Build.VERSION.SDK_INT >= 29) d.setGlobalPrivateDnsModeOpportunistic(a) } catch (_: Throwable) {}
         d.clearDeviceOwnerApp(ctx.packageName)
     }
 
@@ -235,6 +263,9 @@ object Guard {
         nm.notify(rec.getString("id").hashCode(), android.app.Notification.Builder(ctx, "ping").setSmallIcon(android.R.drawable.ic_dialog_map).setContentTitle("$from checked your location").setContentText("Hearth sent your current location to your family.").setAutoCancel(true).build())
         return true
     }
+
+    /** Whether a call to or from this number may go through. A parent can turn blocking off; emergency numbers never reach this check. */
+    fun callAllowed(ctx: Context, phone: String?): Boolean = !cfg(ctx).optBoolean("block", true) || (phone != null && approved(ctx, phone))
 
     /* ---------- messages with approved people ---------- */
     fun sms(ctx: Context, phone: String): JSONArray {
