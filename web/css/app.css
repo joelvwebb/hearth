@@ -828,3 +828,15 @@ html.dream .tvfhint{display:none}
 /* TV: smaller card text so more events fit */
 .tvboard .tvev{font-size:.9rem;padding:.35rem .7rem;margin-bottom:.3rem}.tvboard .tvev span{font-size:.74rem}
 .tvboard .tvcol.day .tvev{font-size:.8rem}.tvboard .tvcol.day .tvev span{font-size:.7rem}
+
+/* Hearth Kids: launcher home, parent dashboard. Fluid grids so a tablet works upright or sideways. */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px;margin-top:14px}
+@media (min-width:900px){.kgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:18px}}
+.ktile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:0;border-radius:28px;background:color-mix(in srgb,var(--t,var(--accent)) 22%,var(--surface));color:var(--ink);cursor:pointer;min-height:132px;text-align:center}
+.ktile:nth-child(6n+1){--t:#3B82F6}.ktile:nth-child(6n+2){--t:#EC4899}.ktile:nth-child(6n+3){--t:#22C55E}.ktile:nth-child(6n+4){--t:#F59E0B}.ktile:nth-child(6n+5){--t:#8B5CF6}.ktile:nth-child(6n){--t:#14B8A6}
+.ktile b{font-size:.95rem;line-height:1.15;overflow-wrap:anywhere}.ktile small{color:var(--ink2);min-height:1.1em}
+.ktile.out{opacity:.45;filter:grayscale(1)}
+.kicon{width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:1.6rem;font-weight:700;overflow:hidden}.kicon img{width:100%;height:100%;object-fit:cover}
+.kq{display:flex;gap:24px;flex-wrap:wrap;padding:12px 18px}.kq label{flex:1;min-width:180px;display:flex;flex-direction:column;gap:6px;font-weight:600}.kq input{width:100%;accent-color:var(--accent);height:32px}
+.kstat{display:flex;align-items:baseline;gap:10px;margin:6px 0}.kstat b{font-size:2rem}.kstat span{color:var(--ink2)}
+.kdays{display:flex;gap:8px;align-items:flex-end;height:90px;margin:6px 0 12px}.kdays>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.kdays i{display:block;width:100%;max-width:34px;background:var(--accent);border-radius:8px 8px 3px 3px}.kdays small{color:var(--ink2)}

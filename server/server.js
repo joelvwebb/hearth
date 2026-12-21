@@ -15,7 +15,7 @@ const PROD = process.env.NODE_ENV === 'production', TRUST_PROXY = process.env.TR
 const DATA = process.env.DATA || path.join(__dirname, PROD ? 'data.enc' : 'data.dev');
 const SECRET = process.env.HEARTH_SECRET || '';
 const WEB = path.join(__dirname, '..', 'web');
-const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','photos','checkins','pings','settings'];
+const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','photos','checkins','pings','kidcfg','kidstats','settings'];
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2', '.json':'application/json', '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml', '.png':'image/png' };
 const DAY = 864e5;
 
@@ -78,9 +78,9 @@ const merge = (a, b) => {
 /* ---------- roles ---------- */
 // admin: parents. adult: full use, cannot manage people. kid: tasks, groceries and time logs, no money. viewer: read-only (wall display).
 const ROLES = ['admin', 'adult', 'kid', 'viewer'];
-const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files', 'photos', 'checkins'], viewer: [] };
+const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files', 'photos', 'checkins', 'kidstats'], viewer: [] };
 const STAMPED = ['comments', 'suggestions', 'chat', 'checkins', 'pings']; // posts carry the author; the server sets it so names cannot be faked
-const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs', 'checkins', 'pings'] };
+const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs', 'checkins', 'pings', 'kidcfg', 'kidstats'] };
 for (const h of Object.values(store.houses)) h.members = h.members.map((m, i) => typeof m === 'string' ? { uid: m, role: i === 0 ? 'admin' : 'kid' } : m);
 const roleOf = (h, uid) => (h.members.find(m => m.uid === uid) || {}).role;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -89,7 +89,7 @@ const view = (db, role, uid) => {
   const out = {};
   for (const c of COLS) out[c] = HIDDEN[role].includes(c) ? [] : db[c] || [];
   // Money goals and big purchases are for adults; kids and displays see family goals only.
-  if (role === 'kid') { out.checkins = out.checkins.filter(r => r.by === uid); out.pings = out.pings.filter(r => r.to === uid); }   // a child sees only their own check-ins and the pings sent to them
+  if (role === 'kid') { out.checkins = out.checkins.filter(r => r.by === uid); out.pings = out.pings.filter(r => r.to === uid); out.kidcfg = out.kidcfg.filter(r => r.for === uid); out.kidstats = out.kidstats.filter(r => r.for === uid); }   // a child sees only their own check-ins and the pings sent to them
   if (HIDDEN[role].length) out.goals = out.goals.filter(g => (g.category || (g.kind === 'money' ? 'financial' : 'family')) === 'family');
   if (HIDDEN[role].length) out.events = out.events.map(e => ({ ...e, income: '', expense: '', cat: '', jobId: '' }));
   return out;
@@ -98,6 +98,7 @@ const apply = (h, incoming, role, user) => {
   const sub = {};
   for (const c of WRITE[role]) {
     let list = incoming[c] || [];
+    if (c === 'kidstats') list = list.filter(r => r && typeof r === 'object').slice(0, 1).map(r => ({ ...r, id: 'st-' + user.id, for: user.id, installed: (r.installed || []).slice(0, 400), usage: Object.fromEntries(Object.entries(r.usage || {}).sort().slice(-8)) }));   // a device reports only about itself: one record per account
     if (c === 'members') list = list.map(r => r && !COLOR.test(r.color || '') ? { ...r, color: '#64748B' } : r);
     if (STAMPED.includes(c)) {
       const have = new Map((h.db[c] || []).map(r => [r.id, r]));
@@ -241,7 +242,7 @@ http.createServer(async (req, res) => {
         if (!role) return err(res, 404, 'This household is not available to your account.');
         const sub = m[2];
         if (!sub) {
-          if (req.method === 'GET') return send(res, 200, { name: h.name, role, db: view(h.db, role, user.id) });
+          if (req.method === 'GET') { const only = url.searchParams.get('only'), db = view(h.db, role, user.id); return send(res, 200, { name: h.name, role, db: only ? Object.fromEntries(only.split(',').filter(k => k in db).map(k => [k, db[k]])) : db }); }   // ?only=a,b lets a small client fetch just those collections
           if (req.method === 'PUT') { if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.'); apply(h, body.db || {}, role, user); dirty = true; return send(res, 200, { name: h.name, role, db: view(h.db, role, user.id) }); }
         }
         if (sub === 'board' && req.method === 'GET') {   // plain-HTML board for tiny displays (Pi Zero); renews the display's sign-in while it polls

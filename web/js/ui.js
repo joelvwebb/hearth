@@ -29,16 +29,18 @@ let loadingPeople = false;
 function draw() {
   const app = $('#app'), cal = $('#calbody'); if (cal) { lastCal = cal.scrollTop; lastCalX = cal.scrollLeft; }
   const y = scrollY, same = lastView === P.view, act = document.activeElement, focusSel = act && act.dataset && act.dataset.act ? `[data-act="${act.dataset.act}"]` + ['id', 'v', 'date', 'm', 'k'].filter(k => act.dataset[k]).map(k => `[data-${k}="${act.dataset[k]}"]`).join('') : '', keep = act && act.form && act.form.dataset.form && act.name ? { f: act.form.dataset.form, n: act.name, v: act.value } : null;
+  const gate = H.X.kidsGate(); if (gate) { app.innerHTML = gate; app.style.display = 'block'; lastView = ''; return; }
   if (!H.cfg.setup || (H.tv && !H.cfg.token)) { app.innerHTML = onboarding(); app.style.display = 'block'; lastView = ''; return; }
   app.style.display = '';
   H.autoPost();   // log planned income and bills whose day has come (safe to repeat: ids are fixed per item and day)
   if (H.tv) { app.style.display = 'block'; app.innerHTML = H.V.tv(); lastView = 'tv'; H.X.hydrate(app); H.X.after(); H.X.tvTick && H.X.tvTick(app); fitNames(app); return; }
+  if (H.kids && !H.X.kidTabs().some(([k]) => k === P.view)) P.view = 'kapps';
   let view = H.V[P.view] ? P.view : 'today';
   if (view === 'money' && !H.canSeeMoney()) view = 'today';
   const money = H.canSeeMoney(), unread = H.unreadChat(), badge = n => n ? `<span class="badge">${n}</span>` : '';
-  const side = H.NAV.filter(([k]) => (k !== 'money' || money) && (k !== 'checkin' || H.role() !== 'viewer')).map(([k, l]) => `<a data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'chat' ? badge(unread) : ''}</a>`).join('');
-  const moreSet = ['groceries', 'meals', 'photos', 'checkin', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['money'] : []), cur = moreSet.includes(view) ? 'more' : view;
-  const tabs = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['more','More']].map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
+  const side = (H.kids ? H.X.kidTabs() : H.NAV.filter(([k]) => (k !== 'money' || money) && (k !== 'checkin' || H.role() !== 'viewer') && (k !== 'kids' || money))).map(([k, l]) => `<a data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'chat' ? badge(unread) : ''}</a>`).join('');
+  const moreSet = ['groceries', 'meals', 'photos', 'checkin', 'kids', 'goals', 'chat', 'ideas', 'household', 'more'].concat(money ? ['money'] : []), cur = moreSet.includes(view) ? 'more' : view;
+  const tabs = (H.kids ? H.X.kidTabs() : [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['more','More']]).map(([k, l]) => `<a data-act="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''} tabindex="0" role="link">${ico(k)}${l}${k === 'more' ? badge(unread) : ''}</a>`).join('');
   app.innerHTML = `<nav class="side" aria-label="Main"><div class="brand">${H.logo()}<div>Hearth<small>${e(H.cfg.name || 'Your household')}</small></div></div><div class="nav">${side}</div><div class="grow"></div>
     <div class="syncdot" id="syncdot"></div><a class="btn ghost" data-act="theme-cycle" style="justify-content:flex-start" role="button" tabindex="0">${ico('hours')}Theme: ${P.theme}</a></nav>
     <main id="main">${H.V[view]()}</main><nav class="tabbar" aria-label="Main">${tabs}</nav>`;

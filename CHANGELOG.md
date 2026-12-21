@@ -4,6 +4,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.4.0]
+
+- **Hearth Kids**: a new Android app that turns a child's phone or tablet into a managed Hearth launcher: approved apps only with daily time limits, the family calendar and tasks, calls and texts to approved people, volume and brightness, a parent PIN for settings and Wi-Fi, and parent-triggered location. See [docs/kids.md](docs/kids.md).
+- **Kids** section on parent accounts: each child's device report (screen time, apps, battery, last seen, location) and their rules.
+
 ## [1.3.0]
 
 - Check in: a map of everyone's latest check-in (OpenStreetMap), and **Check now** for parents, which reads a child's phone location without a tap. The child allows this on their own phone (Android's "Allow all the time") and is notified every time.
@@ -48,7 +53,8 @@ First public release.
 - Android TV board with dark mode, dimming and a system screen saver.
 - Docker, CasaOS, Node and Caddy, and Cloudflare Tunnel install guides.
 
-[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/joelvwebb/hearth/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/joelvwebb/hearth/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/joelvwebb/hearth/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/joelvwebb/hearth/compare/v1.0.0...v1.1.0
