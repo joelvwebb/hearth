@@ -821,6 +821,7 @@ html.dream .tvfhint{display:none}
 .map{position:relative;height:320px;border-radius:20px;overflow:hidden;background:#CFD8DC;touch-action:none;cursor:grab;user-select:none}
 .mview{position:absolute;inset:0}.mview>img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
 .mpin{position:absolute;width:34px;height:34px;margin:-34px 0 0 -17px;padding:0;border:0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer}
+.mname{position:absolute;transform:translateX(-50%);margin-top:3px;padding:1px 8px;border-radius:99px;background:var(--c);color:#fff;font:600 .72rem/1.5 inherit;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .mpin i{display:block;transform:rotate(45deg);font-style:normal;font-weight:700;color:#fff;line-height:34px;text-align:center}
 .mzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.mzoom button{width:40px;height:40px;border:0;border-radius:12px;background:#fff;color:#161D1C;font-size:1.4rem;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
 .mcred{position:absolute;left:8px;bottom:6px;font-size:.68rem;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px}

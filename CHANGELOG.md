@@ -4,6 +4,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.5.2]
+
+- Fix the Check In map showing "Access blocked" in a web browser: the site sends no referrer, which OpenStreetMap requires, so map tiles now send just the site's address.
+- Check In map pins show the person's name.
+
 ## [1.5.1]
 
 - Hearth Kids: fix the Check In map showing "Access blocked". Map tiles are now fetched with the app's own identity, as OpenStreetMap's usage policy requires.
@@ -61,7 +66,8 @@ First public release.
 - Android TV board with dark mode, dimming and a system screen saver.
 - Docker, CasaOS, Node and Caddy, and Cloudflare Tunnel install guides.
 
-[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/joelvwebb/hearth/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/joelvwebb/hearth/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/joelvwebb/hearth/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/joelvwebb/hearth/compare/v1.3.0...v1.4.0

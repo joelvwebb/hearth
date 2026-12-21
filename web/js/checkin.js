@@ -44,8 +44,9 @@ const mapInit = el => {
   const draw = () => {
     const { z, cx, cy } = st, n = 2 ** z, x0 = cx - w / 2, y0 = cy - h / 2; let html = '';
     for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + h) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + w) / TS); tx++)
-      if (ty >= 0 && ty < n) html += `<img alt="" draggable="false" src="https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png" style="left:${tx * TS - x0}px;top:${ty * TS - y0}px">`;
-    pts.forEach(p => { const nm = p.by === H.me().id ? 'You' : p.byName || '?'; html += `<button type="button" class="mpin" data-uid="${e(p.by)}" style="left:${px(p.lon, z) - x0}px;top:${py(p.lat, z) - y0}px;--c:${colorOf(p.by)}" aria-label="${e(nm)}, ${e(p.place || 'checked in')}, ${ago(p.u)}"><i>${e(nm[0].toUpperCase())}</i></button>`; });
+      if (ty >= 0 && ty < n) html += `<img alt="" draggable="false" referrerpolicy="origin" src="https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png" style="left:${tx * TS - x0}px;top:${ty * TS - y0}px">`;
+    pts.forEach(p => { const nm = p.by === H.me().id ? 'You' : p.byName || '?'; html += `<button type="button" class="mpin" data-uid="${e(p.by)}" style="left:${px(p.lon, z) - x0}px;top:${py(p.lat, z) - y0}px;--c:${colorOf(p.by)}" aria-label="${e(nm)}, ${e(p.place || 'checked in')}, ${ago(p.u)}"><i>${e(nm[0].toUpperCase())}</i></button>`;
+      html += `<span class="mname" aria-hidden="true" style="left:${px(p.lon, z) - x0}px;top:${py(p.lat, z) - y0}px;--c:${colorOf(p.by)}">${e(nm.split(' ')[0])}</span>`; });
     el.querySelector('.mview').innerHTML = html;
   };
   draw();

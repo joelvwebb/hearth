@@ -5,14 +5,14 @@ plugins {
 // Android TV edition: same web app, loaded in "TV board" mode, and the same Kotlin shell and assets as the phone app.
 android {
     namespace = "org.hearth.family"
-    base.archivesName.set("Hearth-tv-" + ((findProperty("versionName") as String?) ?: "1.5.1"))
+    base.archivesName.set("Hearth-tv-" + ((findProperty("versionName") as String?) ?: "1.5.2"))
     compileSdk = 34
     defaultConfig {
         applicationId = "org.hearth.family.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 7
-        versionName = (findProperty("versionName") as String?) ?: "1.5.1"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 8
+        versionName = (findProperty("versionName") as String?) ?: "1.5.2"
         resValue("string", "app_name", "Hearth Board")
         buildConfigField("String", "START", "\"file:///android_asset/web/index.html?tv=1\"")
         buildConfigField("boolean", "TV", "true")
