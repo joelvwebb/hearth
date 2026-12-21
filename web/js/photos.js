@@ -20,7 +20,7 @@ H.V.photos = () => {
   if (last) html += '</div>';
   return `<div class="head"><div><h1>Photos</h1><p class="sub">${all.length ? `${all.length} ${all.length === 1 ? 'photo' : 'photos'}` : 'Your family album'}</p></div>
     <div class="tools">${all.length > 1 ? `<div class="seg" role="group" aria-label="Order"><button data-act="photo-order" data-o="new" aria-pressed="${P.photoOrder !== 'old'}">Newest</button><button data-act="photo-order" data-o="old" aria-pressed="${P.photoOrder === 'old'}">Oldest</button></div>` : ''}
-    ${can ? `<label class="btn primary" tabindex="0">${H.ico('plus')}Add photos<input type="file" accept="image/*" multiple hidden data-photo-in></label>` : ''}</div></div>
+    ${can ? `<button type="button" class="btn primary" data-act="photo-add">${H.ico('plus')}Add photos</button>` : ''}</div></div>
     <p class="bad small" data-photo-msg role="alert" hidden></p>
     ${all.length ? html + (all.length > n ? `<p style="text-align:center;margin:18px 0"><button class="btn" data-act="photo-more">Show older photos</button></p>` : '')
       : `<section class="panel" style="text-align:center;padding:40px 20px"><div style="font-size:2.4rem" aria-hidden="true">📷</div><h2>No photos yet</h2><p class="muted">${X.canFiles() ? 'Add the first one. Photos are stored on your own server, and everyone in the household can comment.' : 'Photos are stored on your Hearth server. Sign in under Household first.'}</p></section>`}`;
@@ -45,7 +45,10 @@ const addPhotos = async files => {
   }
   H.render();
 };
-document.addEventListener('change', ev => { const i = ev.target.closest && ev.target.closest('[data-photo-in]'); if (!i) return; const fs = [...i.files]; if (fs.length && H.allowed('photo-add')) addPhotos(fs).finally(() => { i.value = ''; }); });   // the picker's files stay selected until they are read
+// One picker that lives outside the page: the Android app redraws the page when it returns from the gallery, which would delete an input drawn inside it.
+const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+picker.addEventListener('change', () => { const fs = [...picker.files]; if (fs.length && H.allowed('photo-add')) addPhotos(fs).finally(() => { picker.value = ''; }); });
+document.body.append(picker);
 
 const remove = p => {
   H.list('comments').filter(c => c.photoId === p.id).forEach(c => H.del('comments', c.id));
@@ -55,6 +58,7 @@ const prev = X.install;
 X.install = ui => {
   prev(ui);
   Object.assign(ui.A, {
+    'photo-add': () => picker.click(),
     'photo-order': el => { P.photoOrder = el.dataset.o; H.savePrefs(); H.render(); },
     'photo-more': () => { H.ui.photoN = (H.ui.photoN || 60) + 60; H.render(); },
     'tv-photos': () => { H.ui.tvPhotos = !H.ui.tvPhotos; H.ui.tvMenu = false; H.render(); },

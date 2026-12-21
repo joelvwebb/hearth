@@ -4,6 +4,15 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.1.0]
+
+- Family photo album: upload, grid sorted by month (newest or oldest), comments, a phone photo widget, and a TV photo frame that doubles as the screen saver.
+- Attachments open and save in the Android app.
+- New look: plum, teal and coral accents, solid event cards, pill day chips, and a new flame-in-a-ring logo with a launch screen.
+- Daily briefing card and notification, a next-event note for the lock screen, and notification diagnostics (last check, test button).
+- TV: smaller event text, names that shrink to fit, 8 second launch screen.
+- Fixes: the Notifications panel on the phone, widget task ticks, safer proxy and file handling on the server.
+
 - Android: notifications (chat, event reminders, suggestions, tasks due), checked from your own server; scrolling home-screen widgets with Add buttons, a tasks widget you can tick off, a budget widget and a month calendar widget.
 - TV: pair with the household code (a parent approves it), corner menu, larger family boxes, Refresh.
 - More: Sync now panel. Visible import buttons. Raspberry Pi board.
@@ -28,7 +37,8 @@ First public release.
 - Android TV board with dark mode, dimming and a system screen saver.
 - Docker, CasaOS, Node and Caddy, and Cloudflare Tunnel install guides.
 
-[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/joelvwebb/hearth/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/joelvwebb/hearth/releases/tag/v1.0.0
 
 ## Unreleased
