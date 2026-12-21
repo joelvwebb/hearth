@@ -32,7 +32,7 @@ function draw() {
   if (!H.cfg.setup || (H.tv && !H.cfg.token)) { app.innerHTML = onboarding(); app.style.display = 'block'; lastView = ''; return; }
   app.style.display = '';
   H.autoPost();   // log planned income and bills whose day has come (safe to repeat: ids are fixed per item and day)
-  if (H.tv) { app.style.display = 'block'; app.innerHTML = H.V.tv(); lastView = 'tv'; H.X.hydrate(app); H.X.after(); H.X.tvTick && H.X.tvTick(app); return; }
+  if (H.tv) { app.style.display = 'block'; app.innerHTML = H.V.tv(); lastView = 'tv'; H.X.hydrate(app); H.X.after(); H.X.tvTick && H.X.tvTick(app); fitNames(app); return; }
   let view = H.V[P.view] ? P.view : 'today';
   if (view === 'money' && !H.canSeeMoney()) view = 'today';
   const money = H.canSeeMoney(), unread = H.unreadChat(), badge = n => n ? `<span class="badge">${n}</span>` : '';
@@ -122,6 +122,8 @@ H.pushNotify = () => {
 setTimeout(H.pushNotify, 2500);
 let widgetTimer;
 const pushWidgets = () => { if (!window.HearthWidgets) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try { HearthWidgets.snapshot(JSON.stringify(widgetSnapshot())); } catch {} H.pushNotify(); }, 1500); };
+/** TV: a long name shrinks until it fits its card. */
+const fitNames = root => root.querySelectorAll('.tvcol h2').forEach(h => { let f = parseFloat(getComputedStyle(h).fontSize); while (h.scrollWidth > h.clientWidth && f > 12) h.style.fontSize = (f -= 1) + 'px'; });
 H.render = src => { if (src === 'remote' && document.querySelector('dialog[open]')) return; draw(); pushWidgets(); };
 H.syncStatus = () => { const d = $('#syncdot'); if (!d) return; const s = H.sync.state; d.innerHTML = `<i class="${s}"></i>${H.cfg.code ? ({ ok:'Synced', busy:'Syncing', idle:'Connecting', err:'Offline', gone:'No access', auth:'Signed out' }[s] + ' · ' + H.cfg.code) : 'This device only'}`; };
 const tick = () => document.querySelectorAll('[data-elapsed]').forEach(el => { const s = Math.max(0, Math.floor((Date.now() - +el.dataset.elapsed) / 1000)); el.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; });
