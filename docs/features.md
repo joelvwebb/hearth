@@ -74,3 +74,8 @@ Under **Holidays → Add Sunday readings…** Hearth adds an all-day event for e
 See [Android, widgets and TV](android.md).
 
 - **Notifications (Android).** Chat, event reminders, suggestions and tasks due, checked from your own server every ~10 minutes. See [android.md](android.md#notifications-phone-app).
+
+## Photos, Check In and Kids
+- **Photos.** A family album with comments, a TV photo frame and screen saver, and a phone photo widget.
+- **Check In.** Share where you are with a place and a note. Parents can ask a child where they are, or check now, and see everyone on a map. Children see only their own check-ins.
+- **Hearth Kids.** A managed launcher for a child's phone or tablet: approved apps with time limits, bedtime hours, approved contacts only, blocked unknown callers, web filtering, parent-triggered location and a parent PIN. See [kids.md](kids.md).

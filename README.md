@@ -39,6 +39,9 @@ Hearth is one app for the whole household. It runs as a small server on a machin
 | **Groceries and meals** | A shared list and a dinner plan. |
 | **Talk** | Family chat, suggestions, and comments, so plans don't live in six different text threads. |
 | **Reports** | A report for every section. |
+| **Photos** | A family album with comments, a TV photo frame and screen saver, and a phone widget. |
+| **Check In** | Share where you are with one tap. Parents can ask a child where they are, or check now, and see it on a map. |
+| **Hearth Kids** | A separate Android app that turns a child's phone or tablet into a managed launcher. See below. |
 | **Church year (optional)** | US holidays, the 1662 Prayer Book calendar, and a one-click way to add every Sunday's readings. Off by default for people who don't want it. |
 
 See [all features](docs/features.md).
@@ -60,6 +63,34 @@ See [all features](docs/features.md).
 <img src="docs/img/phone-groceries.png" alt="Groceries on a phone in dark mode" width="190">
 </p>
 
+## Hearth Kids
+
+A child's phone or tablet that runs only what you allow, with the family calendar built in. Parents see how it is used from the **Kids** section of their own Hearth account.
+
+- **Approved apps only,** each with a daily time limit, and **bedtime hours** when every app pauses.
+- **Calls and texts** only to people you add. Calls from unknown numbers are blocked, and emergency numbers always work.
+- **Web filtering** through a family DNS service, for every app and browser.
+- **Location:** the child can check in, and a parent can check now. The child is told every time.
+- **Parent PIN** to open Settings, Wi-Fi or Bluetooth. The child controls only volume and brightness.
+- **Dashboard** with screen time per day and per app, battery, last seen and last location.
+- Works upright and sideways on a tablet.
+
+<p align="center">
+<img src="docs/img/kids-phone.png" alt="The Hearth Kids home screen" width="190">
+<img src="docs/img/kids-bedtime.png" alt="Bedtime on the Hearth Kids home screen" width="190">
+<img src="docs/img/kids-dashboard.png" alt="A child's report in the parent Kids dashboard" width="190">
+</p>
+<p align="center"><img src="docs/img/kids-tablet.png" alt="Hearth Kids on a tablet, sideways" width="560"></p>
+
+<table>
+<tr>
+<td><img src="docs/img/album.png" alt="The family photo album" width="420"></td>
+<td><img src="docs/img/checkin-map.png" alt="Check In with a map of where the family is" width="420"></td>
+</tr>
+</table>
+
+Setup steps and limits are in [docs/kids.md](docs/kids.md).
+
 ## Download
 
 Get the Android apps from the [latest release](https://github.com/joelvwebb/hearth/releases/latest).
@@ -68,6 +99,7 @@ Get the Android apps from the [latest release](https://github.com/joelvwebb/hear
 |---|---|---|
 | Phone | `Hearth-phone.apk` | Android 8.0 or newer. Includes five home-screen widgets. |
 | TV | `Hearth-tv.apk` | Android TV. A read-only family board and optional screen saver. |
+| Kids | `Hearth-kids.apk` | A child's phone or tablet. Needs a one-time setup from a computer, see [docs/kids.md](docs/kids.md). |
 
 Each release lists a SHA-256 checksum for both files in `SHA256SUMS.txt`. The apps are not on Google Play, so you install them by opening the file ("sideloading"). Steps are in [docs/android.md](docs/android.md).
 

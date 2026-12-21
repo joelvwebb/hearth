@@ -11,7 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses (the runner already has the SDK)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Work out the version
@@ -49,7 +50,7 @@ jobs:
       - name: Collect files and checksums
         run: |
           mkdir out
-          for pair in "app:Hearth-phone" "tv:Hearth-tv"; do
+          for pair in "app:Hearth-phone" "tv:Hearth-tv" "kids:Hearth-kids"; do
             mod="${pair%%:*}"; name="${pair##*:}"
             f=$(ls android/$mod/build/outputs/apk/release/*.apk | head -1)
             if [ "${{ steps.key.outputs.signed }}" = true ]; then cp "$f" "out/$name.apk"; else cp "$f" "out/$name-UNSIGNED.apk"; fi
@@ -65,6 +66,7 @@ jobs:
             ## Install
             - **Phone:** download `Hearth-phone.apk`, open it, allow the install.
             - **TV:** download `Hearth-tv.apk` and install it with `adb install`.
+            - **Kids phone:** `Hearth-kids.apk` needs the setup script, see docs/kids.md.
             - **Server:** `docker pull ghcr.io/${{ github.repository }}:${{ steps.v.outputs.name }}`
 
             Check files against `SHA256SUMS.txt`. See the [changelog](CHANGELOG.md).
