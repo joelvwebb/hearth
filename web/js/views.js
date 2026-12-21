@@ -17,6 +17,7 @@ const IC = {
   plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="m15 5-7 7 7 7"/>', right:'<path d="m9 5 7 7-7 7"/>',
   sync:'<path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4m2 2v-3h-3"/>',
   meals:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4M17 3c-2 1.5-3 4-3 7 0 1.7 1 3 3 3v8"/>',
+  checkin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', play:'<path d="M7 5v14l12-7z"/>', stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
 };
@@ -24,7 +25,7 @@ const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 H.ico = ico;
 H.logo = () => window.HearthMark();
 
-H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['meals','Meals'],['photos','Photos'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
+H.NAV = [['today','Today'],['calendar','Calendar'],['hours','Hours'],['tasks','Tasks'],['money','Money'],['groceries','Groceries'],['meals','Meals'],['photos','Photos'],['checkin','Check in'],['goals','Goals & projects'],['chat','Chat'],['ideas','Suggestions'],['household','Household']];
 
 const who = id => { const m = H.member(id); return m ? `<span class="who" style="--c:${m.color}">${e(m.name)}</span>` : ''; };
 const whos = ids => (ids || []).map(who).join(' ');
@@ -71,7 +72,7 @@ V.today = () => {
       <div class="list">${mine.map(o => `<div class="item" style="padding:7px 0"><span class="muted small num" style="width:128px;flex:none">${whenRange(o)}</span><button class="btn ghost" style="min-height:0;padding:0;font-weight:400;text-align:left;white-space:normal" data-act="ev-edit" data-id="${o.id}" data-kind="${o.kind}" data-date="${o.date}">${e(o.ev.title)}</button></div>`).join('') || '<p class="muted small">Free day.</p>'}</div></section>`;
   }).join('');
   return head(`${hello}`, `${H.fmtDate(t, { weekday:'long', month:'long', day:'numeric' })}${H.cfg.name ? ' · ' + e(H.cfg.name) : ''}${H.obs && H.obs(t).length ? '<br><span class="obsline">' + H.obs(t).map(o => e(o.name)).join(' · ') + '</span>' : ''}`, btn('ev-new', ico('plus') + 'Add to calendar', 'primary', `data-date="${t}"`)) +
-    `${briefCard(t, occ, due)}${H.X.alertBar(false)}${H.X.weatherBlock(true) ? `<div class="wxrow">${H.X.weatherBlock(true)}</div>` : ''}<div class="grid g3">${lanes}</div>${H.X.strip(4)}
+    `${H.X.pingCard()}${briefCard(t, occ, due)}${H.X.alertBar(false)}${H.X.weatherBlock(true) ? `<div class="wxrow">${H.X.weatherBlock(true)}</div>` : ''}<div class="grid g3">${lanes}</div>${H.X.strip(4)}
     <div class="grid g2 sect">
       <section class="panel"><header><h2>Time at risk</h2>${btn('go', 'See hours', 'ghost sm', 'data-v="hours"')}</header>
         ${risks.length ? risks.map(({ n, s }) => `<div class="item"><div class="grow"><div>${who(n.memberId)} <strong>${e(n.title)}</strong></div><div class="muted small">${s.state === 'tight' ? `Needs ${H.dur(s.short)} more and only ${H.dur(s.open)} is open` : `${H.dur(s.short)} still to schedule, ${H.dur(s.open)} open`}</div></div><span class="pill ${s.state === 'tight' ? 'bad' : 'warn'}">${s.state === 'tight' ? 'Not enough time' : 'Needs a slot'}</span></div>`).join('') : '<p class="muted">Every time need has enough scheduled.</p>'}</section>
@@ -326,7 +327,7 @@ const notifyPanel = () => {
     ${on ? `<div class="tools" style="flex-direction:column;align-items:flex-start;gap:10px">${chk('chat', 'Family chat messages')}${chk('sug', 'Suggestions and replies')}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-act="notify-kind" data-k="next" ${n.next ? 'checked' : ''}><span>Show my next event on the lock screen</span></label>${chk('brief', 'Daily briefing (events, tasks and weather at 7 am)')}${chk('tasks', 'Tasks due today (a note at 8 am)')}
       <div><div class="muted small" style="margin-bottom:6px">Remind me before an event</div><div class="seg">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button data-act="notify-lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div></div></div>` : ''}</section>`;
 };
-V.more = () => `${head('More', '')}<div class="menu tiles">${['money','groceries','meals','photos','goals','chat','ideas','household'].filter(k => k !== 'money' || H.canSeeMoney()).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
+V.more = () => `${head('More', '')}<div class="menu tiles">${['money','groceries','meals','photos','checkin','goals','chat','ideas','household'].filter(k => (k !== 'money' || H.canSeeMoney()) && (k !== 'checkin' || H.role() !== 'viewer')).map(k => `<a data-act="go" data-v="${k}">${ico(k)}${H.NAV.find(n => n[0] === k)[1]}</a>`).join('')}</div>`+ notifyPanel() + syncPanel();
 
 /* ================= Chat ================= */
 const when = u => { const d = new Date(u), same = H.ymd(d) === H.today(); return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };

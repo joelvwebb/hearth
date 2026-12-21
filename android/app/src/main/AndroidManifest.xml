@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Notifications: chat, event reminders, suggestions and tasks due. The phone checks your own server every few minutes. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Check in: the position is read once, when the person taps Check in; there is no background location -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:allowBackup="true"

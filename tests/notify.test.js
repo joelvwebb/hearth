@@ -46,3 +46,14 @@ test('next event: the soonest timed event still ahead today, only when asked', (
   assert.equal(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: '2026-12-14T20:00:00Z', next: true }).next, null);
   assert.equal(build(db, 'adult', { id: 'me' }, { tz: 'UTC', now: NOW }).next, null);
 });
+
+test('check-in: a child is asked until they answer; parents hear about check-ins', () => {
+  const loc = { pings: [{ id: 'p1', to: 'kid', by: 'me', byName: 'Mom', u: t - 60e3 }], checkins: [{ id: 'k1', by: 'kid', byName: 'Sam', place: 'School', u: t - 60e3 }] };
+  const kid = build({ ...db, ...loc, checkins: [] }, 'kid', { id: 'kid' }, { now: NOW });
+  assert.deepEqual(ids(kid), ['ping:p1']);
+  assert.match(kid.items[0].title, /Mom wants to know where you are/);
+  assert.deepEqual(ids(build({ ...db, ...loc, checkins: [{ id: 'k2', by: 'kid', re: 'p1', u: t }] }, 'kid', { id: 'kid' }, { now: NOW })), []);
+  const mom = build({ ...db, ...loc }, 'adult', { id: 'me' }, { now: NOW });
+  assert.deepEqual(ids(mom), ['ci:k1']);
+  assert.match(mom.items[0].text, /School/);
+});

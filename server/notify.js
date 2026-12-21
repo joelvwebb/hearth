@@ -33,6 +33,15 @@ function build(db, role, user, opts = {}) {
       .forEach(s => items.push({ id: `sugr:${s.id}:${s.status}`, kind: 'ideas', title: 'Your suggestion was ' + (s.status === 'open' ? 'answered' : s.status), text: clip(s.reply || s.text, 300), act: 'go:ideas' }));
   }
 
+  // Location: a child is asked to check in; parents hear when someone has.
+  const answered = new Set(live(db.checkins).filter(c => c.by === user.id && c.re).map(c => c.re));
+  live(db.pings).filter(p => p.to === user.id && !answered.has(p.id) && t - p.u < 24 * HOUR)
+    .forEach(p => items.push({ id: 'ping:' + p.id, kind: 'ping', title: clip((p.byName || 'A parent') + ' wants to know where you are', 80), text: 'Tap to check in', act: 'go:checkin' }));
+  if (role === 'admin' || role === 'adult') {
+    live(db.checkins).filter(c => c.by !== user.id && t - c.u < 6 * HOUR)
+      .forEach(c => items.push({ id: 'ci:' + c.id, kind: 'checkin', title: clip((c.byName || 'Someone') + ' checked in', 80), text: clip([c.place, c.note].filter(Boolean).join(' · ') || 'Tap to see where', 200), act: 'go:checkin' }));
+  }
+
   const lead = Math.max(0, Math.min(180, +opts.ev || 0));
   if (lead) {
     const names = id => (live(db.members).find(m => m.id === id) || {}).name;

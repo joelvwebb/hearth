@@ -4,6 +4,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.2.0]
+
+- Check in: share where you are with one tap (location is read only then, never in the background). Parents see each person's latest check-in and can ask a child where they are; the child gets a notification and answers with a tap. Children see only their own check-ins. Kept 30 days.
+- Photo upload from the Android app no longer loses the picked pictures when the page redraws.
+
 ## [1.1.0]
 
 - Family photo album: upload, grid sorted by month (newest or oldest), comments, a phone photo widget, and a TV photo frame that doubles as the screen saver.
@@ -37,7 +42,8 @@ First public release.
 - Android TV board with dark mode, dimming and a system screen saver.
 - Docker, CasaOS, Node and Caddy, and Cloudflare Tunnel install guides.
 
-[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/joelvwebb/hearth/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/joelvwebb/hearth/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/joelvwebb/hearth/releases/tag/v1.0.0
 

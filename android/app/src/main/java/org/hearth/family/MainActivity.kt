@@ -98,6 +98,10 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Check in: reads the position once (asking Android for permission first) and hands it to the web app. */
+        @JavascriptInterface
+        fun locate() { runOnUiThread { locateNow() } }
+
         @JavascriptInterface
         fun save(name: String, text: String) {
             try {
@@ -113,6 +117,32 @@ class MainActivity : Activity() {
                 runOnUiThread { Toast.makeText(this@MainActivity, "Could not save the backup", Toast.LENGTH_LONG).show() }
             }
         }
+    }
+
+    private fun locFail(msg: String) = web.evaluateJavascript("H.X.locateFail(" + org.json.JSONObject.quote(msg) + ")", null)
+
+    @SuppressLint("MissingPermission")
+    private fun locateNow() {
+        val fine = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!fine && checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 12); return
+        }
+        val lm = getSystemService(android.location.LocationManager::class.java)
+        val provider = listOfNotNull(if (fine) android.location.LocationManager.GPS_PROVIDER else null, android.location.LocationManager.NETWORK_PROVIDER).firstOrNull { try { lm.isProviderEnabled(it) } catch (_: Exception) { false } }
+        if (provider == null) { locFail("Location is turned off on this phone. Turn it on in Android settings, then try again."); return }
+        val done = { l: android.location.Location? ->
+            if (l == null) locFail("Could not get your location. Try again outside.")
+            else web.evaluateJavascript("H.X.located(${l.latitude},${l.longitude},${l.accuracy})", null)
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, mainExecutor) { done(it) }
+            else lm.requestSingleUpdate(provider, object : android.location.LocationListener {
+                override fun onLocationChanged(l: android.location.Location) { done(l) }
+                @Deprecated("Deprecated in Java") override fun onStatusChanged(p: String?, s: Int, x: Bundle?) {}
+                override fun onProviderEnabled(p: String) {}
+                override fun onProviderDisabled(p: String) {}
+            }, android.os.Looper.getMainLooper())
+        } catch (e: Exception) { locFail("Could not get your location.") }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -169,6 +199,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 11) web.evaluateJavascript("window.H&&H.render&&H.render()", null)
+        if (code == 12) { if (res.isNotEmpty() && res.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) locateNow() else locFail("Location is not allowed for Hearth. Allow it in Android settings, then try again.") }
     }
 
     @Deprecated("Deprecated in Java")

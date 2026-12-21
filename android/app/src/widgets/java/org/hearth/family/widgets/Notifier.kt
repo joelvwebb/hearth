@@ -70,6 +70,8 @@ object Notifier {
         ch("ideas", "Suggestions", NotificationManager.IMPORTANCE_DEFAULT, "New suggestions and replies to yours")
         ch("next", "Next event", NotificationManager.IMPORTANCE_LOW, "A standing note, visible on the lock screen, with your next event today")
         ch("brief", "Daily briefing", NotificationManager.IMPORTANCE_DEFAULT, "A morning summary of the day: events, tasks and weather")
+        ch("ping", "Check-in requests", NotificationManager.IMPORTANCE_HIGH, "When a parent asks where you are")
+        ch("checkin", "Check-ins", NotificationManager.IMPORTANCE_DEFAULT, "When someone in the family checks in")
         ch("tasks", "Tasks due", NotificationManager.IMPORTANCE_DEFAULT, "A morning note of what is due today")
     }
 

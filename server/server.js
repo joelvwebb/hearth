@@ -15,7 +15,7 @@ const PROD = process.env.NODE_ENV === 'production', TRUST_PROXY = process.env.TR
 const DATA = process.env.DATA || path.join(__dirname, PROD ? 'data.enc' : 'data.dev');
 const SECRET = process.env.HEARTH_SECRET || '';
 const WEB = path.join(__dirname, '..', 'web');
-const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','photos','settings'];
+const COLS = ['members','events','jobs','needs','logs','tasks','projects','goals','categories','transactions','groceries','meals','comments','suggestions','chat','recurring','contribs','recipes','occasions','files','photos','checkins','pings','settings'];
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2', '.json':'application/json', '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml', '.png':'image/png' };
 const DAY = 864e5;
 
@@ -78,17 +78,18 @@ const merge = (a, b) => {
 /* ---------- roles ---------- */
 // admin: parents. adult: full use, cannot manage people. kid: tasks, groceries and time logs, no money. viewer: read-only (wall display).
 const ROLES = ['admin', 'adult', 'kid', 'viewer'];
-const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files', 'photos'], viewer: [] };
-const STAMPED = ['comments', 'suggestions', 'chat']; // posts carry the author; the server sets it so names cannot be faked
-const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'] };
+const WRITE = { admin: COLS, adult: COLS.filter(c => c !== 'members'), kid: ['tasks', 'logs', 'groceries', 'goals', 'comments', 'suggestions', 'chat', 'files', 'photos', 'checkins'], viewer: [] };
+const STAMPED = ['comments', 'suggestions', 'chat', 'checkins', 'pings']; // posts carry the author; the server sets it so names cannot be faked
+const HIDDEN = { admin: [], adult: [], kid: ['transactions', 'categories', 'jobs', 'recurring', 'contribs'], viewer: ['transactions', 'categories', 'jobs', 'recurring', 'contribs', 'checkins', 'pings'] };
 for (const h of Object.values(store.houses)) h.members = h.members.map((m, i) => typeof m === 'string' ? { uid: m, role: i === 0 ? 'admin' : 'kid' } : m);
 const roleOf = (h, uid) => (h.members.find(m => m.uid === uid) || {}).role;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 /** What a role is allowed to see: money records and pay figures are removed for kid and viewer. */
-const view = (db, role) => {
+const view = (db, role, uid) => {
   const out = {};
   for (const c of COLS) out[c] = HIDDEN[role].includes(c) ? [] : db[c] || [];
   // Money goals and big purchases are for adults; kids and displays see family goals only.
+  if (role === 'kid') { out.checkins = out.checkins.filter(r => r.by === uid); out.pings = out.pings.filter(r => r.to === uid); }   // a child sees only their own check-ins and the pings sent to them
   if (HIDDEN[role].length) out.goals = out.goals.filter(g => (g.category || (g.kind === 'money' ? 'financial' : 'family')) === 'family');
   if (HIDDEN[role].length) out.events = out.events.map(e => ({ ...e, income: '', expense: '', cat: '', jobId: '' }));
   return out;
@@ -106,12 +107,19 @@ const apply = (h, incoming, role, user) => {
         if (old) return role === 'kid' ? [] : [{ ...r, by: old.by, byName: old.byName }];   // kids can post, not edit what is already there
         const fresh = { ...r, by: user.id, byName: user.name, del: false };
         if (c === 'suggestions') { fresh.status = 'open'; fresh.reply = ''; }
+        if (c === 'checkins') {   // a location must be a real position; text is trimmed
+          const lat = +r.lat, lon = +r.lon;
+          if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return [];
+          Object.assign(fresh, { lat, lon, acc: Math.max(0, Math.round(+r.acc || 0)), place: clean(r.place).slice(0, 40), note: clean(r.note).slice(0, 140), re: clean(r.re).slice(0, 20) });
+        }
+        if (c === 'pings') fresh.to = clean(r.to).slice(0, 120);
         return [fresh];
       });
     }
     sub[c] = list;
   }
   h.db = merge(h.db, sub);
+  for (const c of ['checkins', 'pings']) h.db[c] = h.db[c].filter(r => Date.now() - (r.u || 0) < 30 * DAY);   // locations are kept for 30 days
 };
 const admins = h => h.members.filter(m => m.role === 'admin').length;
 const roles = u => Object.fromEntries(u.houses.map(c => [c, store.houses[c] ? roleOf(store.houses[c], u.id) : 'kid']));
@@ -225,7 +233,7 @@ http.createServer(async (req, res) => {
         const h = /^\d{6}$/.test(code) && store.houses[code];
         if (!h) { fail(k, 36e5); fail('join:' + ip, 36e5); return err(res, 404, 'No household has that code. Check the six digits and try again.'); }
         if (!roleOf(h, user.id)) { h.members.push({ uid: user.id, role: 'kid' }); user.houses.push(code); dirty = true; }
-        const role = roleOf(h, user.id); return send(res, 200, { code, name: h.name, role, db: view(h.db, role) });
+        const role = roleOf(h, user.id); return send(res, 200, { code, name: h.name, role, db: view(h.db, role, user.id) });
       }
       const m = p.match(/^\/api\/h\/(\d{6})(?:\/(people|role|remove|user|board|notify|pair|file))?(?:\/([a-f0-9]{16}))?$/);
       if (m) {
@@ -233,13 +241,13 @@ http.createServer(async (req, res) => {
         if (!role) return err(res, 404, 'This household is not available to your account.');
         const sub = m[2];
         if (!sub) {
-          if (req.method === 'GET') return send(res, 200, { name: h.name, role, db: view(h.db, role) });
-          if (req.method === 'PUT') { if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.'); apply(h, body.db || {}, role, user); dirty = true; return send(res, 200, { name: h.name, role, db: view(h.db, role) }); }
+          if (req.method === 'GET') return send(res, 200, { name: h.name, role, db: view(h.db, role, user.id) });
+          if (req.method === 'PUT') { if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.'); apply(h, body.db || {}, role, user); dirty = true; return send(res, 200, { name: h.name, role, db: view(h.db, role, user.id) }); }
         }
         if (sub === 'board' && req.method === 'GET') {   // plain-HTML board for tiny displays (Pi Zero); renews the display's sign-in while it polls
           const tok = (req.headers.authorization || '').slice(7), ses = store.sessions[sha(tok)];
           if (ses && ses.exp - Date.now() < 60 * DAY) { ses.exp = Date.now() + 90 * DAY; dirty = true; }
-          return send(res, 200, require('./board').render(view(h.db, role), h.name, { tz: url.searchParams.get('tz'), refresh: url.searchParams.get('refresh') }), 'text/html; charset=utf-8');
+          return send(res, 200, require('./board').render(view(h.db, role, user.id), h.name, { tz: url.searchParams.get('tz'), refresh: url.searchParams.get('refresh') }), 'text/html; charset=utf-8');
         }
         if (sub === 'file') {   // attachments for events, tasks, projects and so on
           if (req.method === 'POST' && !m[3]) {
@@ -265,7 +273,7 @@ http.createServer(async (req, res) => {
         }
         if (sub === 'notify' && req.method === 'GET') {   // what the Android app should alert about; the app polls this and remembers what it has shown
           const q = k => url.searchParams.get(k);
-          return send(res, 200, require('./notify').build(view(h.db, role), role, user, { tz: q('tz'), chat: q('chat') === '1', sug: q('sug') === '1', ev: q('ev'), tasks: q('tasks') === '1', brief: q('brief') === '1', next: q('next') === '1', wx: q('wx') }));
+          return send(res, 200, require('./notify').build(view(h.db, role, user.id), role, user, { tz: q('tz'), chat: q('chat') === '1', sug: q('sug') === '1', ev: q('ev'), tasks: q('tasks') === '1', brief: q('brief') === '1', next: q('next') === '1', wx: q('wx') }));
         }
         if (role !== 'admin') return err(res, 403, 'Only a parent (admin) can manage accounts.');
         if (sub === 'pair' && req.method === 'POST') {   // a parent approves the pairing code shown on a TV; it becomes a view-only Display account
