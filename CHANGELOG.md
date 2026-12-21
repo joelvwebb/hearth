@@ -4,6 +4,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.5.1]
+
+- Hearth Kids: fix the Check In map showing "Access blocked". Map tiles are now fetched with the app's own identity, as OpenStreetMap's usage policy requires.
+
 ## [1.5.0]
 
 - Hearth Kids: **bedtime hours** (approved apps pause overnight), **web filtering** (family DNS, system-wide) and **blocking calls to and from unknown numbers**. All three are set per child in the Kids section.
@@ -57,7 +61,8 @@ First public release.
 - Android TV board with dark mode, dimming and a system screen saver.
 - Docker, CasaOS, Node and Caddy, and Cloudflare Tunnel install guides.
 
-[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/joelvwebb/hearth/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/joelvwebb/hearth/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/joelvwebb/hearth/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/joelvwebb/hearth/compare/v1.2.0...v1.3.0

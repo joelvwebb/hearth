@@ -10,6 +10,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.JsResult
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -72,6 +73,16 @@ class KidsActivity : Activity() {
         web.addJavascriptInterface(Kids(), "HearthKids"); web.addJavascriptInterface(Native(), "HearthNative")
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = r.url.scheme != "file"   // the child cannot browse away from the app
+            /** OpenStreetMap refuses tile requests with no Referer or a WebView user agent (a file:// page sends no Referer), so fetch tiles ourselves and identify the app. */
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                if (r.url.host != "tile.openstreetmap.org" || r.url.scheme != "https") return null
+                return try {
+                    val c = java.net.URL(r.url.toString()).openConnection() as java.net.HttpURLConnection
+                    c.setRequestProperty("User-Agent", "Hearth-family-app/1.5 (+https://github.com/joelvwebb/hearth)"); c.setRequestProperty("Referer", "https://github.com/joelvwebb/hearth")
+                    c.connectTimeout = 10000; c.readTimeout = 10000
+                    if (c.responseCode != 200) null else WebResourceResponse("image/png", null, c.inputStream)
+                } catch (_: Exception) { null }
+            }
             override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { runOnUiThread { recreate() }; return true }
         }
         web.webChromeClient = object : WebChromeClient() {
