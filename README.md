@@ -1,6 +1,6 @@
 <div align="center">
 
-**Website:** https://joelvwebb.github.io/hearth (turn on Settings, Pages, Source: GitHub Actions)
+**Website:** [hearth.joelvwebb.com](https://hearth.joelvwebb.com)
 
 <img src="web/icon.svg" width="72" alt="">
 
@@ -9,7 +9,7 @@
 **A family calendar and household manager you host yourself.**
 Everyone's schedule, hours, chores, groceries and money in one place, color-coded by person.
 
-[Download](#download) · [Install](#install-the-server) · [Features](docs/features.md) · [FAQ](docs/faq.md) · [Android and TV](docs/android.md) · [Raspberry Pi board](docs/raspberry-pi.md)
+[Download](#download) · [Install](#install-the-server) · [Features](docs/features.md) · [User guide](docs/guide.md) · [FAQ](docs/faq.md) · [Android and TV](docs/android.md) · [Raspberry Pi board](docs/raspberry-pi.md)
 
 [![CI](https://github.com/joelvwebb/hearth/actions/workflows/ci.yml/badge.svg)](https://github.com/joelvwebb/hearth/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/joelvwebb/hearth)](https://github.com/joelvwebb/hearth/releases/latest)

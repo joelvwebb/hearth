@@ -4,6 +4,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+- New website at hearth.joelvwebb.com: overview, features, Hearth Kids, user guide, install, Android and TV, importing and FAQ. Built from `docs/` by `tools/make-site.py`. New `docs/guide.md` user guide and Kids section in the FAQ.
+
 ## [1.5.2]
 
 - Fix the Check In map showing "Access blocked" in a web browser: the site sends no referrer, which OpenStreetMap requires, so map tiles now send just the site's address.

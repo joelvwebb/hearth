@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android phone, widgets and TV · Hearth</title><meta name="description" content="Install the Hearth phone app, widgets, notifications and the Android TV board.">
+<meta name="theme-color" content="#000000"><meta property="og:type" content="website"><meta property="og:title" content="Android phone, widgets and TV · Hearth"><meta property="og:description" content="Install the Hearth phone app, widgets, notifications and the Android TV board.">
+<meta property="og:image" content="https://hearth.joelvwebb.com/social.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="logo" href="index.html" aria-label="Hearth home"><img src="icon.svg" width="34" height="34" alt=""><span>Hearth</span></a>
+<nav aria-label="Pages"><a href="features.html">Features</a><a href="kids.html">Hearth Kids</a><a href="guide.html">User guide</a><a href="install.html">Install</a><a href="faq.html">FAQ</a></nav><a class="btn gh" href="https://github.com/joelvwebb/hearth">GitHub</a></header>
+<main id="main" class="doc"><div class="docwrap"><nav class="toc" aria-label="On this page"><b>On this page</b><a href="#install-the-phone-app">Install the phone app</a><a href="#widgets">Widgets</a><a href="#android-tv">Android TV</a><a href="#build-from-source">Build from source</a><a href="#notes">Notes</a><a href="#widget-settings">Widget settings</a><a href="#notifications-phone-app">Notifications (phone app)</a><a href="#pairing-the-tv-without-typing-a-password">Pairing the TV without typing a password</a></nav><article><h1>Android phone, widgets and TV</h1><p>The Android apps are a thin Kotlin shell around the same web app, packaged with the interface inside. They connect to <strong>your</strong> Hearth server.</p>
+<h2 id="install-the-phone-app">Install the phone app</h2>
+<ol><li>Download <code>Hearth-phone.apk</code> from the <a href="https://github.com/joelvwebb/hearth/releases/latest">latest release</a> on the phone. Check the SHA-256 in <code>SHA256SUMS.txt</code> if you like.</li><li>Open the file. Android asks to allow installs from that app (your browser or file manager). Allow it for this install.</li><li>Open <strong>Hearth</strong>. On first run, enter your <strong>server address</strong> (for example <code>https://family.example.com</code>), then sign in or create an account.</li></ol>
+<p>Android 8.0 or newer. The server address must be <code>https</code>; Android blocks plain <code>http</code>.</p>
+<p>To update, install the newer APK over the old one. Release builds are signed with the same key, so your data and sign-in stay.</p>
+<h2 id="widgets">Widgets</h2>
+<p>Press and hold the home screen, choose <strong>Widgets → Hearth</strong>, and add any of these:</p>
+<div class="tbl"><table><thead><tr><th>Widget</th><th>Shows</th></tr></thead><tbody><tr><td><strong>Upcoming schedule</strong></td><td>Events for <strong>every</strong> family member, for 1, 3, 5 or 7 days, with a colored dot for each person and their names. All-day items come first.</td></tr><tr><td><strong>Tasks &amp; projects</strong></td><td>Open tasks and project progress, by person and how far ahead.</td></tr><tr><td><strong>Groceries</strong></td><td>The open grocery list.</td></tr><tr><td><strong>Budget</strong></td><td>What is left this month, and a scrolling list of your spending categories. Adults and admins only.</td></tr><tr><td><strong>Month calendar</strong></td><td>A full-size month grid. Each day shows a colored pip for every person with something on it. Use the arrows to change month, tap the month name to come back to this month, tap a day to open it, and tap <strong>+ Add</strong> for a new event.</td></tr><tr><td><strong>Next up</strong></td><td>The next event and tonight's dinner.</td></tr></tbody></table></div>
+<p>Widgets draw from the last snapshot the app saved, so open the app once a day. A snapshot from an earlier day shows "Open Hearth to refresh today's view."</p>
+<h2 id="android-tv">Android TV</h2>
+<ol><li>Create a <strong>Display</strong> account in Household → Accounts. Display accounts are read-only.</li><li>Install <code>Hearth-tv.apk</code> on the TV. Turn on developer options and network debugging on the TV, then from a computer on the same network:</li></ol>
+<pre><code>adb connect &lt;tv-ip&gt;:5555
+adb install Hearth-tv.apk</code></pre>
+<p>Or copy the file to a USB stick and open it with a file manager app on the TV.</p>
+<ol start=3><li>Open <strong>Hearth</strong> on the TV, enter your server address and sign in with the Display account.</li></ol>
+<p>The board shows each person's day, tasks and tonight's dinner. Buttons on it: <strong>Show the week / today</strong>, <strong>Theme</strong> (Dark, Light, Auto), <strong>Dim after</strong>, <strong>TV screen saver</strong> and <strong>Sign out</strong>. The TV app starts in dark mode.</p>
+<h3 id="screen-saver">Screen saver</h3>
+<p>Two options:</p>
+<ul><li><strong>System screen saver.</strong> On the TV: <strong>Settings → Device Preferences → Screen saver</strong>, choose <strong>Hearth family board</strong>, and set <strong>When to start</strong>. It shows a dimmed board that drifts slowly to protect the screen. Any remote button ends it. The <strong>TV screen saver</strong> button on the board opens that screen.</li><li><strong>Dim after.</strong> The board keeps the TV awake while it is open, so the system screen saver will not start by itself. Use <strong>Dim after</strong> (Off, 5, 15, 30, 60 minutes) to dim in the app after that long without remote input.</li></ul>
+<p>If the TV hides the picker, set it from a computer:</p>
+<pre><code>adb shell settings put secure screensaver_components org.hearth.family.tv/org.hearth.family.HearthDream</code></pre>
+<h2 id="build-from-source">Build from source</h2>
+<p>Requirements: JDK 17 and the Android SDK (platform 34).</p>
+<pre><code>cd android
+./sync-web.sh          # copies ../web into the app&#x27;s assets
+./gradlew assembleDebug</code></pre>
+<p>Outputs:</p>
+<ul><li><code>app/build/outputs/apk/debug/app-debug.apk</code> (phone)</li><li><code>tv/build/outputs/apk/debug/tv-debug.apk</code> (TV)</li></ul>
+<p>Run <code>./sync-web.sh</code> again whenever you change anything in <code>web/</code>, because the apps bundle a copy.</p>
+<h3 id="signing-release-builds">Signing release builds</h3>
+<p>An update only installs over an older version if both were signed with the same key. Make one key and keep it safe:</p>
+<pre><code>keytool -genkeypair -v -keystore hearth-release.jks -alias hearth \
+  -keyalg RSA -keysize 4096 -validity 10000</code></pre>
+<p>Then build with:</p>
+<pre><code>export HEARTH_KEYSTORE=$PWD/hearth-release.jks
+export HEARTH_KEYSTORE_PASSWORD=...  HEARTH_KEY_ALIAS=hearth  HEARTH_KEY_PASSWORD=...
+./gradlew assembleRelease -PversionName=1.0.0 -PversionCode=1</code></pre>
+<p><strong>Never commit the keystore or its passwords.</strong> Losing the key means users must uninstall and reinstall to get updates.</p>
+<p>For automatic release builds on GitHub, see <a href="https://github.com/joelvwebb/hearth/blob/main/CONTRIBUTING.md#releases">CONTRIBUTING.md</a>.</p>
+<h2 id="notes">Notes</h2>
+<ul><li>The apps are a web view, so a change to the web app needs a rebuilt app to reach them.</li><li>Both apps pin the server address you enter. Change it under Household → Server address.</li></ul>
+<h2 id="widget-settings">Widget settings</h2>
+<ul><li><strong>Upcoming schedule</strong> scrolls. When you add it, pick how many days it shows: just that day, the next 3, 5 or 7. Tap the day chip in its header to cycle through them, and tap <strong>+ Add</strong> to jump straight to a new event.</li><li><strong>Budget</strong> scrolls through your spending categories with progress bars (red when over). When you add it, tick which categories to show; none ticked means all. Tap <strong>+ Expense</strong> or <strong>+ Income</strong> to jump straight to the entry screen.</li><li><strong>Tasks &amp; projects</strong> lists your open tasks (due now, coming up, no date) and also shows your projects with progress bars, and has a <strong>+ Add</strong> button for a new task. When you add it, choose how far ahead to look (only what is due now, the next 7 days, or everything in the future) and whose tasks to show; tap the chip in its header to cycle the range later. Tap the box beside a task to tick or untick it. The widget shows the change at once, and the app records it the next time you open it.</li><li><strong>Next up</strong> has an <strong>+ Add</strong> button too, and so does <strong>Groceries</strong> (it opens the list with the item box ready).</li><li>To change a setting later, long-press the widget and choose Reconfigure (Android 12 and newer), or remove it and add it again.</li></ul>
+<h2 id="notifications-phone-app">Notifications (phone app)</h2>
+<p><strong>More → Notifications → Turn on.</strong> Android 13 and newer asks once for permission.</p>
+<p>Hearth does not use Google's push service, because your server is your own. Instead the phone asks your server every ten minutes or so (<code>GET /api/h/&lt;code&gt;/notify</code>) what is new and shows each item once. That means alerts can be up to about ten minutes late, and it costs almost no battery.</p>
+<div class="tbl"><table><thead><tr><th>Alert</th><th>When</th></tr></thead><tbody><tr><td>Family chat</td><td>A message from someone else</td></tr><tr><td>Event reminders</td><td>15 min, 30 min or 1 hour before an event starts (or off)</td></tr><tr><td>Suggestions</td><td>Parents see new ones; whoever sent one sees the reply</td></tr><tr><td>Tasks due</td><td>One note at 8 am listing what is due or late</td></tr></tbody></table></div>
+<ul><li>Your server address must start with <code>https://</code> (Android blocks plain http).</li><li>Nothing is stored on the server for this, and kids and display accounts only get what their role can see.</li><li>Tapping an alert opens the right screen. While Hearth is on screen it stays quiet.</li><li>Turning it on only records what already exists, so you are not buried in old messages.</li><li>If a phone's battery saver stops background checks, set Hearth to "Unrestricted" under Android's app battery settings.</li></ul>
+<h2 id="pairing-the-tv-without-typing-a-password">Pairing the TV without typing a password</h2>
+<p>On the TV app choose <strong>Pair with household code</strong>, enter the six-digit household code (and the server address if asked), and the TV shows a second six-digit pairing code. On a phone or computer signed in as a parent: <strong>Household → Accounts → Pair a TV</strong>, enter that code. The TV signs in by itself within a few seconds.</p>
+<ul><li>The household code alone never signs a TV in. A parent has to approve each pairing, and pairing codes expire after ten minutes.</li><li>The TV gets its own view-only <strong>Display</strong> account named TV. Remove it under Accounts to sign that TV out.</li><li>"Sign in with a password" is still there if you prefer it.</li></ul></article></div></main>
+<footer><div><b>Hearth</b><p>The household manager you host yourself. Free and open source (MIT).</p></div>
+<div><b>Learn</b><a href="features.html">Features</a><a href="guide.html">User guide</a><a href="faq.html">FAQ</a><a href="kids.html">Hearth Kids</a></div>
+<div><b>Run it</b><a href="install.html">Install the server</a><a href="android.html">Android and TV</a><a href="importing.html">Importing</a><a href="https://github.com/joelvwebb/hearth/releases/latest">Download the apps</a></div>
+<div><b>Project</b><a href="https://github.com/joelvwebb/hearth">Source on GitHub</a><a href="https://github.com/joelvwebb/hearth/issues">Report a problem</a><a href="https://github.com/joelvwebb/hearth/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/joelvwebb/hearth/blob/main/docs/architecture.md">How it works</a></div></footer>
+</body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install the server · Hearth</title><meta name="description" content="Run Hearth on your own machine with Docker, CasaOS, plain Node or a Cloudflare Tunnel.">
+<meta name="theme-color" content="#000000"><meta property="og:type" content="website"><meta property="og:title" content="Install the server · Hearth"><meta property="og:description" content="Run Hearth on your own machine with Docker, CasaOS, plain Node or a Cloudflare Tunnel.">
+<meta property="og:image" content="https://hearth.joelvwebb.com/social.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="logo" href="index.html" aria-label="Hearth home"><img src="icon.svg" width="34" height="34" alt=""><span>Hearth</span></a>
+<nav aria-label="Pages"><a href="features.html">Features</a><a href="kids.html">Hearth Kids</a><a href="guide.html">User guide</a><a href="install.html" aria-current=page>Install</a><a href="faq.html">FAQ</a></nav><a class="btn gh" href="https://github.com/joelvwebb/hearth">GitHub</a></header>
+<main id="main" class="doc"><div class="docwrap"><nav class="toc" aria-label="On this page"><b>On this page</b><a href="#settings">Settings</a><a href="#docker-compose">Docker Compose</a><a href="#casaos">CasaOS</a><a href="#node-and-caddy">Node and Caddy</a><a href="#cloudflare-tunnel">Cloudflare Tunnel</a><a href="#backup">Backup</a><a href="#update">Update</a><a href="#uninstall">Uninstall</a></nav><article><h1>Install the server</h1><p>Hearth is a single Node process that serves the app and stores everything in one encrypted file. Pick the route that matches your machine.</p>
+<div class="tbl"><table><thead><tr><th>Route</th><th>Best for</th></tr></thead><tbody><tr><td><a href="#docker-compose">Docker Compose</a></td><td>Most people</td></tr><tr><td><a href="#casaos">CasaOS</a></td><td>CasaOS or ZimaOS home servers</td></tr><tr><td><a href="#node-and-caddy">Node and Caddy</a></td><td>A plain Linux box without Docker</td></tr><tr><td><a href="#cloudflare-tunnel">Cloudflare Tunnel</a></td><td>Reaching it from outside with no open router ports</td></tr></tbody></table></div>
+<h2 id="settings">Settings</h2>
+<p>Set these as environment variables.</p>
+<div class="tbl"><table><thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead><tbody><tr><td><code>HEARTH_SECRET</code></td><td>none</td><td>Encryption key for the data file. 24+ random characters. <strong>Required when <code>NODE_ENV=production</code>.</strong> In the Docker image, <code>auto</code> (or empty) generates one into <code>/config/secret</code> on first start.</td></tr><tr><td><code>NODE_ENV</code></td><td>none</td><td><code>production</code> turns on the safety checks: a secret is required, and plain HTTP behind a proxy is refused. The Docker image sets it.</td></tr><tr><td><code>PORT</code></td><td><code>8787</code></td><td>Port to listen on.</td></tr><tr><td><code>HOST</code></td><td><code>0.0.0.0</code></td><td>Address to bind. Use <code>127.0.0.1</code> when a proxy on the same machine fronts it.</td></tr><tr><td><code>TRUST_PROXY</code></td><td><code>0</code></td><td>Set <code>1</code> when HTTPS is added by a proxy or tunnel in front of Hearth. It then trusts <code>X-Forwarded-Proto</code> and refuses requests that did not arrive over HTTPS.</td></tr><tr><td><code>DATA</code></td><td><code>server/data.enc</code> (production)</td><td>Path of the encrypted data file.</td></tr><tr><td><code>HEARTH_OPEN_SIGNUP</code></td><td><code>0</code></td><td><code>1</code> lets anyone create an account without the household code. Leave it off.</td></tr></tbody></table></div>
+<p>Generate a secret with <code>openssl rand -base64 48</code>.</p>
+<h2 id="docker-compose">Docker Compose</h2>
+<pre><code>git clone https://github.com/joelvwebb/hearth.git
+cd hearth
+docker compose up -d --build</code></pre>
+<p>The compose file stores data under <code>/DATA/AppData/hearth/</code> (the CasaOS convention). To keep it elsewhere, edit the two <code>volumes:</code> lines:</p>
+<ul><li><code>.../data</code> holds <code>data.enc</code>, the encrypted data.</li><li><code>.../config</code> holds <code>secret</code>, the key. <strong>Keep a copy somewhere other than the data backup.</strong></li></ul>
+<p>Check it is healthy:</p>
+<pre><code>docker compose ps
+curl -s http://localhost:8787/api/status   # needs TRUST_PROXY=0 or an https forwarded header</code></pre>
+<p>Then put HTTPS in front of it (<a href="#cloudflare-tunnel">Cloudflare Tunnel</a> or <a href="#node-and-caddy">Caddy</a>) and open the address. <strong>The first account created becomes the admin.</strong></p>
+<p>Prefer a prebuilt image? Every release publishes one:</p>
+<pre><code>services:
+  hearth:
+ image: ghcr.io/joelvwebb/hearth:latest
+ # ...same ports, environment and volumes as docker-compose.yml</code></pre>
+<h2 id="casaos">CasaOS</h2>
+<p><strong>Option A, compose (simplest).</strong> Copy the folder to the machine (for example <code>/DATA/hearth-src</code>) and run <code>docker compose up -d --build</code> there. It then shows as a running container in CasaOS.</p>
+<p><strong>Option B, app tile.</strong> Build once with <code>docker build -t hearth:latest .</code>. In CasaOS choose <strong>+ → Install a customized app → Import</strong>, paste <a href="https://github.com/joelvwebb/hearth/blob/main/casaos/docker-compose.yml"><code>casaos/docker-compose.yml</code></a>, and press <strong>Install</strong>.</p>
+<p>Back up both folders in <code>/DATA/AppData/hearth/</code>.</p>
+<h2 id="node-and-caddy">Node and Caddy</h2>
+<p>You need Node 18 or newer and <a href="https://caddyserver.com">Caddy</a>.</p>
+<ol><li>Copy this folder to <code>/opt/hearth</code> and create a <code>hearth</code> user.</li><li><code>sudo cp deploy/hearth.env.example /etc/hearth.env</code>, put a real secret in it, then <code>sudo chmod 600 /etc/hearth.env</code>.</li><li><code>sudo cp deploy/hearth.service /etc/systemd/system/ &amp;&amp; sudo systemctl enable --now hearth</code></li><li>Point DNS for your domain at the machine and forward ports 80 and 443 to it.</li><li>Edit the domain in <a href="https://github.com/joelvwebb/hearth/blob/main/deploy/Caddyfile"><code>deploy/Caddyfile</code></a>, copy it to <code>/etc/caddy/Caddyfile</code>, and <code>sudo systemctl reload caddy</code>. Caddy fetches and renews the certificate itself.</li><li>Open your domain and create the first account.</li></ol>
+<p>The systemd unit runs as an unprivileged user with a read-only filesystem except for its own data.</p>
+<h2 id="cloudflare-tunnel">Cloudflare Tunnel</h2>
+<p>A tunnel gives you HTTPS and a public name without opening router ports.</p>
+<ol><li>In Cloudflare Zero Trust, open your tunnel, then <strong>Public hostname → Add</strong>.</li><li>Choose a subdomain and domain (for example <code>family.example.com</code>).</li><li>Service type <strong>HTTP</strong>, URL <code>&lt;server-ip&gt;:8787</code>. If <code>cloudflared</code> runs on the same machine in host network mode, <code>localhost:8787</code> works.</li><li>Make sure Hearth has <code>TRUST_PROXY=1</code> (the compose file sets it).</li></ol>
+<p>Use the HTTPS address everywhere, including at home. If you open <code>http://&lt;server-ip&gt;:8787</code> directly you will see "Use https.", which is the protection working.</p>
+<p>If you see <strong>502 Bad Gateway</strong>, the service type is probably set to HTTPS. Hearth speaks plain HTTP on its port; Cloudflare adds the HTTPS.</p>
+<p>You can also run the tunnel inside the compose file. See the commented <code>cloudflared</code> block in <a href="https://github.com/joelvwebb/hearth/blob/main/docker-compose.yml"><code>docker-compose.yml</code></a>.</p>
+<h2 id="backup">Backup</h2>
+<p>Back up two things and keep them apart:</p>
+<ul><li>the data folder (<code>data.enc</code>), and</li><li>the secret (<code>config/secret</code> or your <code>HEARTH_SECRET</code>).</li></ul>
+<p>Each person can also download a backup under <strong>More → Your data</strong>.</p>
+<h2 id="update">Update</h2>
+<pre><code>cd hearth
+git pull
+docker compose up -d --build</code></pre>
+<p>Back up first. For a plain Node install, copy the new files over, then <code>sudo systemctl restart hearth</code>. Data is not touched by an update.</p>
+<h2 id="uninstall">Uninstall</h2>
+<p><code>docker compose down</code>, then delete the data and config folders if you want the data gone for good.</p></article></div></main>
+<footer><div><b>Hearth</b><p>The household manager you host yourself. Free and open source (MIT).</p></div>
+<div><b>Learn</b><a href="features.html">Features</a><a href="guide.html">User guide</a><a href="faq.html">FAQ</a><a href="kids.html">Hearth Kids</a></div>
+<div><b>Run it</b><a href="install.html">Install the server</a><a href="android.html">Android and TV</a><a href="importing.html">Importing</a><a href="https://github.com/joelvwebb/hearth/releases/latest">Download the apps</a></div>
+<div><b>Project</b><a href="https://github.com/joelvwebb/hearth">Source on GitHub</a><a href="https://github.com/joelvwebb/hearth/issues">Report a problem</a><a href="https://github.com/joelvwebb/hearth/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/joelvwebb/hearth/blob/main/docs/architecture.md">How it works</a></div></footer>
+</body></html>

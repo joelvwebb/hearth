@@ -71,6 +71,23 @@ Some TVs hide it. Set it from a computer: `adb shell settings put secure screens
 **Why do the Android apps ask for a server address?**
 The apps contain the interface but no server of their own. Enter your Hearth address (for example `https://family.example.com`) the first time.
 
+## Hearth Kids
+
+**What is Hearth Kids?**
+A separate Android app that turns a child's phone or tablet into a managed Hearth launcher: only approved apps with daily limits, bedtime hours, calls and texts to approved people, a web filter and a parent PIN. See [Hearth Kids](kids.md).
+
+**Does it work on any phone?**
+It needs Android 8 or newer, and Android 10 or newer for the web filter and unknown-caller blocking. For the strong lock-down it must be set up as the phone's device owner, which Android allows only on a phone with no accounts on it. Without that, it still works as a launcher but the child can leave it.
+
+**Can my child get around it?**
+Not through Settings, installing apps, changing the clock or turning off Wi-Fi: those are locked and need your PIN. Two honest limits: the web filter works by site category, so keep browsers off the approved list for young children, and incoming texts from unknown numbers still arrive on the phone (they are just never shown in Hearth Kids).
+
+**Can I see their messages?**
+No. Parents see screen time, apps, battery and location, not what the child writes.
+
+**How fast do changes reach the phone?**
+About every 5 to 10 minutes. There is no push service, because the server is your own.
+
 ## Updating
 
 **How do I update?**

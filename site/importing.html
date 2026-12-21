@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Importing a calendar or budget · Hearth</title><meta name="description" content="Bring in .ics calendars and Excel or CSV budgets.">
+<meta name="theme-color" content="#000000"><meta property="og:type" content="website"><meta property="og:title" content="Importing a calendar or budget · Hearth"><meta property="og:description" content="Bring in .ics calendars and Excel or CSV budgets.">
+<meta property="og:image" content="https://hearth.joelvwebb.com/social.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="logo" href="index.html" aria-label="Hearth home"><img src="icon.svg" width="34" height="34" alt=""><span>Hearth</span></a>
+<nav aria-label="Pages"><a href="features.html">Features</a><a href="kids.html">Hearth Kids</a><a href="guide.html">User guide</a><a href="install.html">Install</a><a href="faq.html">FAQ</a></nav><a class="btn gh" href="https://github.com/joelvwebb/hearth">GitHub</a></header>
+<main id="main" class="doc"><div class="docwrap"><nav class="toc" aria-label="On this page"><b>On this page</b><a href="#calendar-ics">Calendar (`.ics`)</a><a href="#budget-excel-or-csv">Budget (Excel or CSV)</a></nav><article><h1>Importing a calendar or budget</h1><p>Imports run in your browser. Nothing is uploaded anywhere except into your own Hearth data.</p>
+<h2 id="calendar-ics">Calendar (<code>.ics</code>)</h2>
+<p><strong>Calendar → Import</strong> accepts one event or a whole calendar exported from Google Calendar, Apple Calendar or Outlook.</p>
+<ul><li>Choose whose calendar the events belong to. Hearth will not import until you pick someone.</li><li>Time zones are converted to local time, including Windows time zone names.</li><li>Weekly repeats (with <code>UNTIL</code> and exceptions) stay as repeating events. Other repeats, such as every second week or "second Tuesday", are expanded into individual events.</li><li>Multi-day all-day items are split into one event per day.</li><li>Importing the same file again adds nothing new.</li></ul>
+<h2 id="budget-excel-or-csv">Budget (Excel or CSV)</h2>
+<p><strong>Money → Import</strong> reads <code>.xlsx</code> (without needing any library) and <code>.csv</code>.</p>
+<p>Two layouts are recognized:</p>
+<ul><li><strong>Grid:</strong> one row per payday or date, one column per category, like many household spreadsheets. Hearth detects the date column, the income column and the category columns.</li><li><strong>List:</strong> one row per transaction with date, description, category and amount.</li></ul>
+<p>You see a preview first: how many transactions, money in and money out, and which categories were found. Totals or summary sheets are skipped. Choose which sheets to bring in.</p>
+<p>Hearth also sets up your pay period from the dates it finds and proposes planned amounts per category from the averages. Check them before you rely on them.</p>
+<p>Importing the same file twice adds nothing new, because each imported transaction has a fixed identity.</p></article></div></main>
+<footer><div><b>Hearth</b><p>The household manager you host yourself. Free and open source (MIT).</p></div>
+<div><b>Learn</b><a href="features.html">Features</a><a href="guide.html">User guide</a><a href="faq.html">FAQ</a><a href="kids.html">Hearth Kids</a></div>
+<div><b>Run it</b><a href="install.html">Install the server</a><a href="android.html">Android and TV</a><a href="importing.html">Importing</a><a href="https://github.com/joelvwebb/hearth/releases/latest">Download the apps</a></div>
+<div><b>Project</b><a href="https://github.com/joelvwebb/hearth">Source on GitHub</a><a href="https://github.com/joelvwebb/hearth/issues">Report a problem</a><a href="https://github.com/joelvwebb/hearth/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/joelvwebb/hearth/blob/main/docs/architecture.md">How it works</a></div></footer>
+</body></html>
