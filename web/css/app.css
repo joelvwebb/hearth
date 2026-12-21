@@ -759,7 +759,7 @@ html.dream:root[data-theme] .tvcol{background:#050506}
 .tvboard .tvev span{font-size:.85rem}
 .tvboard .tvcol.day .tvev{font-size:.9rem}.tvboard .tvcol.day .tvev span{font-size:.78rem}
 .tvboard .tvcol h3{font-size:1rem}
-.tvboard .tvcol h2{font-size:2.2rem}.tvboard .tvcol.day h2{font-size:1.6rem}
+.tvboard .tvcol h2{font-size:1.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvboard .tvcol.day h2{font-size:1.15rem}
 /* ===== Launch screen (phone app) ===== */
 .splash{font-family:"Atkinson",system-ui,sans-serif;position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
 .splash.out{opacity:0;pointer-events:none}

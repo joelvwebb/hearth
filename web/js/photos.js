@@ -36,12 +36,16 @@ const addPhotos = async files => {
       const id = H.uid(), a = await X.send(big, 'image/jpeg', (f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', id), b = await X.send(small, 'image/jpeg', 'thumb.jpg', id);
       // shortcut: the date is the file's modified time (the picture's own EXIF date is not read); fix it in the viewer, or add an EXIF reader.
       H.put('photos', { id, fileId: a.id, thumbId: b.id, caption: '', date: H.ymd(new Date(f.lastModified || Date.now())), by: H.me().id });
-      done++;
-    } catch (er) { console.warn('photo upload failed', er); H.render(); return say(er.message === 'unreadable' || /createImageBitmap|decode|source image/i.test(er.message) ? `Could not read ${f.name || 'that file'}. Use a JPEG or PNG picture.` : er.message); }
+      done++; H.render(); say(`Uploading ${done + 1} of ${files.length}…`, false);
+    } catch (er) {
+      console.warn('photo upload failed', er); H.render();
+      const m = er.message === 'unreadable' || /createImageBitmap|decode|source image/i.test(er.message) ? `Could not read ${f.name || 'that file'}. Use a JPEG or PNG picture.` : 'Could not upload: ' + er.message;
+      say(m); return alert(m);   // the alert survives re-renders and shows in the Android app
+    }
   }
   H.render();
 };
-document.addEventListener('change', ev => { const i = ev.target.closest && ev.target.closest('[data-photo-in]'); if (!i) return; const fs = [...i.files]; i.value = ''; if (fs.length && H.allowed('photo-add')) addPhotos(fs); });
+document.addEventListener('change', ev => { const i = ev.target.closest && ev.target.closest('[data-photo-in]'); if (!i) return; const fs = [...i.files]; if (fs.length && H.allowed('photo-add')) addPhotos(fs).finally(() => { i.value = ''; }); });   // the picker's files stay selected until they are read
 
 const remove = p => {
   H.list('comments').filter(c => c.photoId === p.id).forEach(c => H.del('comments', c.id));
