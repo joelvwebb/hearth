@@ -755,9 +755,9 @@ html.dream:root[data-theme] .tvcol{background:#050506}
 }
 @media (max-width:760px){.tabbar a::before{display:none}}
 /* TV: event text sized for reading from across the room */
-.tvboard .tvev{font-size:1.3rem;line-height:1.25;padding:.55rem .8rem;margin-bottom:.5rem}
-.tvboard .tvev span{font-size:1.02rem}
-.tvboard .tvcol.day .tvev{font-size:1rem}.tvboard .tvcol.day .tvev span{font-size:.85rem}
+.tvboard .tvev{font-size:1.05rem;line-height:1.25;padding:.55rem .8rem;margin-bottom:.5rem}
+.tvboard .tvev span{font-size:.85rem}
+.tvboard .tvcol.day .tvev{font-size:.9rem}.tvboard .tvcol.day .tvev span{font-size:.78rem}
 .tvboard .tvcol h3{font-size:1rem}
 .tvboard .tvcol h2{font-size:1.7rem}.tvboard .tvcol.day h2{font-size:1.2rem}
 /* ===== Launch screen (phone app) ===== */
@@ -817,3 +817,4 @@ html.dream .tvfhint{display:none}
   .tabbar a[aria-current=page]{background:var(--coral);color:#2B0F00}.tabbar a[aria-current=page] svg{color:#2B0F00}
   dialog{border-radius:32px 32px 0 0}
 }
+.splash.tv svg{width:280px}.splash.tv h1{font-size:3.4rem}.splash.tv p{font-size:1.3rem}
