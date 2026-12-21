@@ -45,15 +45,17 @@ jobs:
         run: |
           [ -z "$HEARTH_KEYSTORE" ] && unset HEARTH_KEYSTORE
           ./sync-web.sh
-          ./gradlew assembleRelease --no-daemon -PversionName=${{ steps.v.outputs.name }} -PversionCode=${{ steps.v.outputs.code }}
+          # shortcut: without a signing key the debug-signed APKs are published, so they still install; add the key secrets for a proper release build
+          if [ -n "$HEARTH_KEYSTORE" ]; then T=assembleRelease; else T=assembleDebug; fi
+          ./gradlew $T --no-daemon -PversionName=${{ steps.v.outputs.name }} -PversionCode=${{ steps.v.outputs.code }}
 
       - name: Collect files and checksums
         run: |
           mkdir out
           for pair in "app:Hearth-phone" "tv:Hearth-tv" "kids:Hearth-kids"; do
             mod="${pair%%:*}"; name="${pair##*:}"
-            f=$(ls android/$mod/build/outputs/apk/release/*.apk | head -1)
-            if [ "${{ steps.key.outputs.signed }}" = true ]; then cp "$f" "out/$name.apk"; else cp "$f" "out/$name-UNSIGNED.apk"; fi
+            f=$(ls android/$mod/build/outputs/apk/*/*.apk | head -1)
+            cp "$f" "out/$name.apk"
           done
           (cd out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
