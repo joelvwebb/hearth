@@ -13,7 +13,7 @@ android {
         targetSdk = 34
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("versionName") as String?) ?: "1.0.0"
-        resValue("string", "app_name", "Hearth Board " + versionName)   // the launcher label shows the version
+        resValue("string", "app_name", "Hearth Board")
         buildConfigField("String", "START", "\"file:///android_asset/web/index.html?tv=1\"")
         buildConfigField("boolean", "TV", "true")
     }
