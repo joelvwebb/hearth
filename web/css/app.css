@@ -818,3 +818,13 @@ html.dream .tvfhint{display:none}
   dialog{border-radius:32px 32px 0 0}
 }
 .splash.tv svg{width:280px}.splash.tv h1{font-size:3.4rem}.splash.tv p{font-size:1.3rem}
+.map{position:relative;height:320px;border-radius:20px;overflow:hidden;background:#CFD8DC;touch-action:none;cursor:grab;user-select:none}
+.mview{position:absolute;inset:0}.mview>img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+.mpin{position:absolute;width:34px;height:34px;margin:-34px 0 0 -17px;padding:0;border:0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer}
+.mpin i{display:block;transform:rotate(45deg);font-style:normal;font-weight:700;color:#fff;line-height:34px;text-align:center}
+.mzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.mzoom button{width:40px;height:40px;border:0;border-radius:12px;background:#fff;color:#161D1C;font-size:1.4rem;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.mcred{position:absolute;left:8px;bottom:6px;font-size:.68rem;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px}
+.mlabel{margin:8px 0 0}
+/* TV: smaller card text so more events fit */
+.tvboard .tvev{font-size:.9rem;padding:.35rem .7rem;margin-bottom:.3rem}.tvboard .tvev span{font-size:.74rem}
+.tvboard .tvcol.day .tvev{font-size:.8rem}.tvboard .tvcol.day .tvev span{font-size:.7rem}

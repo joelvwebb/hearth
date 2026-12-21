@@ -112,7 +112,7 @@ const apply = (h, incoming, role, user) => {
           if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return [];
           Object.assign(fresh, { lat, lon, acc: Math.max(0, Math.round(+r.acc || 0)), place: clean(r.place).slice(0, 40), note: clean(r.note).slice(0, 140), re: clean(r.re).slice(0, 20) });
         }
-        if (c === 'pings') fresh.to = clean(r.to).slice(0, 120);
+        if (c === 'pings') { fresh.to = clean(r.to).slice(0, 120); fresh.force = !!r.force; }
         return [fresh];
       });
     }
@@ -145,7 +145,7 @@ const fail = (k, win) => fails.set(k, [...(fails.get(k) || []).filter(t => Date.
 setInterval(() => { for (const [k, v] of fails) if (!v.some(t => Date.now() - t < 36e5)) fails.delete(k); }, 36e5);
 
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src *; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src *; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
 if (PROD) SEC['Strict-Transport-Security'] = 'max-age=63072000; includeSubDomains';
 const send = (res, code, body, type = 'application/json') => {
   res.writeHead(code, { ...SEC, 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Cache-Control': 'no-store' });

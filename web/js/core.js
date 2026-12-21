@@ -45,7 +45,7 @@ H.ROLE_LABEL = { admin:'Admin (parent)', adult:'Adult', kid:'Kid', viewer:'Displ
 H.role = () => (H.cfg.token && H.cfg.code ? (H.cfg.role || 'kid') : 'admin');
 H.canSeeMoney = () => ['admin', 'adult'].includes(H.role());
 const SAFE = new Set(['wx-open','photo-open','photo-order','photo-more','tv-photos','meal-prev','meal-next','meal-today','recipe-open','file-open','cd-celebrate','obs-settings','tv-theme','tv-refresh','tv-menu','tv-idle','tv-saver','go','theme-cycle','theme','cal-mode','cal-prev','cal-next','cal-today','goday','toggle-member','hrs-prev','hrs-next','mon-prev','mon-next','pay-period','task-filter','need-find','signout','password','sync-now','notify-toggle','notify-kind','notify-lead','notify-allow','notify-test','notify-battery','account-open','ob-step','ob-back','ob-people','ev-edit','slot','leave','join','export','tv-mode','report','goal-step']);
-const KID = ['goal-step','task-new','task-edit','task-toggle','log-new','log-del','timer-start','timer-stop','g-toggle','g-del','idea-send','chat-send','photo-add','checkin-here','ci-place'];
+const KID = ['goal-step','task-new','task-edit','task-toggle','log-new','log-del','timer-start','timer-stop','g-toggle','g-del','idea-send','chat-send','photo-add','checkin-here','ci-place','ci-always'];
 const ADULT_NO = ['member-new','member-edit','acct-add','acct-remove'];
 H.allowed = a => { const r = H.role(); return r === 'admin' ? true : r === 'adult' ? !ADULT_NO.includes(a) : r === 'kid' ? (SAFE.has(a) || KID.includes(a)) && a !== 'slot' : SAFE.has(a) && a !== 'slot'; };
 H.me = () => H.cfg.user ? { id: H.cfg.user.id, name: H.cfg.user.name } : { id:'local', name:'Me' };

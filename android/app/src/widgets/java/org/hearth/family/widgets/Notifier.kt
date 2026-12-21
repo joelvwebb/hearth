@@ -118,12 +118,50 @@ object Notifier {
                 val id = item.getString("id")
                 if (!have.add(id)) continue
                 // The first check after turning notifications on only records what already exists, so old messages don't all pop up at once.
+                if (primed && item.optBoolean("force") && forceCheckin(ctx, sp, item)) continue
                 if (primed && !quiet) post(ctx, item)
             }
             val keep = JSONArray(); have.toList().takeLast(300).forEach { keep.put(it) }
             sp.edit().putString("seen", keep.toString()).putBoolean("primed", true).apply()
             note(ctx, "ok, ${items.length()} items on the server")
         } finally { c.disconnect() }
+    }
+
+    /** A parent pressed Check now: read the position once, send it as a check-in, and tell the child it happened. False when it could not (no permission, no fix), so the normal "check in" notification is shown instead. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun forceCheckin(ctx: Context, sp: android.content.SharedPreferences, item: JSONObject): Boolean {
+        try {
+            val lm = ctx.getSystemService(android.location.LocationManager::class.java)
+            val fine = ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!fine && ctx.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+            val provider = listOfNotNull(if (fine) android.location.LocationManager.GPS_PROVIDER else null, android.location.LocationManager.NETWORK_PROVIDER).firstOrNull { lm.isProviderEnabled(it) } ?: return false
+            val latch = java.util.concurrent.CountDownLatch(1); var got: android.location.Location? = null
+            val ht = android.os.HandlerThread("hearth-loc").also { it.start() }
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, java.util.concurrent.Executor { android.os.Handler(ht.looper).post(it) }) { got = it; latch.countDown() }
+                else lm.requestSingleUpdate(provider, object : android.location.LocationListener {
+                    override fun onLocationChanged(l: android.location.Location) { got = l; latch.countDown() }
+                    @Deprecated("Deprecated in Java") override fun onStatusChanged(p: String?, s: Int, x: android.os.Bundle?) {}
+                    override fun onProviderEnabled(p: String) {}
+                    override fun onProviderDisabled(p: String) {}
+                }, ht.looper)
+                latch.await(20, java.util.concurrent.TimeUnit.SECONDS)
+            } finally { ht.quitSafely() }
+            val l = got ?: lm.getLastKnownLocation(provider) ?: return false
+            val from = item.optString("from").ifEmpty { "A parent" }
+            val rec = JSONObject().put("id", java.util.UUID.randomUUID().toString().replace("-", "").take(12)).put("lat", l.latitude).put("lon", l.longitude).put("acc", l.accuracy.toInt())
+                .put("note", "Requested by $from").put("re", item.getString("id").removePrefix("ping:")).put("u", System.currentTimeMillis())
+            val c = URL("${sp.getString("url", "")}/api/h/${sp.getString("code", "")}").openConnection() as HttpURLConnection
+            try {
+                c.requestMethod = "PUT"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 20000
+                c.setRequestProperty("Authorization", "Bearer " + sp.getString("token", "")); c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(JSONObject().put("db", JSONObject().put("checkins", JSONArray().put(rec))).toString().toByteArray()) }
+                if (c.responseCode != 200) return false
+            } finally { c.disconnect() }
+            channels(ctx)
+            post(ctx, JSONObject().put("id", "forced:" + rec.getString("id")).put("kind", "ping").put("title", "$from checked your location").put("text", "Hearth sent your current location to the family. Tap to see your check-ins.").put("act", "go:checkin"))
+            return true
+        } catch (_: Throwable) { return false }
     }
 
     /** One standing notification for the next event today, replaced on every check and removed when there is none. */

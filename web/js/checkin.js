@@ -26,18 +26,59 @@ X.locateFail = m => X._loc && X._loc.no(m);
 
 const PLACES = ['Home', 'School', 'Work', "Friend's house", 'Out'];
 let people = null, loading = false;
+const COLORS = ['#3B82F6', '#EC4899', '#22C55E', '#F59E0B', '#8B5CF6', '#14B8A6'];
+const colorOf = uid => COLORS[[...uid].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
+/** The newest check-in of each person this account may see. */
+const latest = () => { const seen = new Map(); recent('checkins').sort((a, b) => b.u - a.u).forEach(c => { if (!seen.has(c.by)) seen.set(c.by, c); }); return [...seen.values()]; };
+
+/* A small slippy map: OpenStreetMap tiles plus a pin for each person. Drag to move, +/- to zoom. Without a network the pins still show on a grey map. */
+const TS = 256, px = (lon, z) => (lon + 180) / 360 * TS * 2 ** z, py = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * TS * 2 ** z; };
+const mapInit = el => {
+  const pts = latest(); if (!pts.length) return;
+  const w = el.clientWidth, h = el.clientHeight, st = H.ui.map || (H.ui.map = {});
+  if (st.z == null) {   // first time: the closest zoom that shows everyone
+    const lat = pts.map(p => p.lat), lon = pts.map(p => p.lon); let z = 16;
+    while (z > 2 && (px(Math.max(...lon), z) - px(Math.min(...lon), z) > w * .7 || Math.abs(py(Math.min(...lat), z) - py(Math.max(...lat), z)) > h * .7)) z--;
+    st.z = z; st.lon = (Math.max(...lon) + Math.min(...lon)) / 2; st.lat = (Math.max(...lat) + Math.min(...lat)) / 2; st.cx = px(st.lon, z); st.cy = py(st.lat, z);
+  }
+  const draw = () => {
+    const { z, cx, cy } = st, n = 2 ** z, x0 = cx - w / 2, y0 = cy - h / 2; let html = '';
+    for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + h) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + w) / TS); tx++)
+      if (ty >= 0 && ty < n) html += `<img alt="" draggable="false" src="https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png" style="left:${tx * TS - x0}px;top:${ty * TS - y0}px">`;
+    pts.forEach(p => { const nm = p.by === H.me().id ? 'You' : p.byName || '?'; html += `<button type="button" class="mpin" data-uid="${e(p.by)}" style="left:${px(p.lon, z) - x0}px;top:${py(p.lat, z) - y0}px;--c:${colorOf(p.by)}" aria-label="${e(nm)}, ${e(p.place || 'checked in')}, ${ago(p.u)}"><i>${e(nm[0].toUpperCase())}</i></button>`; });
+    el.querySelector('.mview').innerHTML = html;
+  };
+  draw();
+  const zoom = d => { if (st.z + d < 2 || st.z + d > 18) return; st.z += d; st.cx = d > 0 ? st.cx * 2 : st.cx / 2; st.cy = d > 0 ? st.cy * 2 : st.cy / 2; draw(); };
+  el.querySelector('[data-zin]').onclick = () => zoom(1); el.querySelector('[data-zout]').onclick = () => zoom(-1);
+  let drag = null;
+  el.onpointerdown = ev => { if (ev.target.closest('button')) return; drag = { x: ev.clientX, y: ev.clientY, cx: st.cx, cy: st.cy }; el.setPointerCapture(ev.pointerId); };
+  el.onpointermove = ev => { if (!drag) return; st.cx = drag.cx - (ev.clientX - drag.x); st.cy = drag.cy - (ev.clientY - drag.y); draw(); };
+  el.onpointerup = el.onpointercancel = () => { drag = null; };
+  el.querySelector('.mview').onclick = ev => { const b = ev.target.closest('.mpin'); if (!b) return; const p = pts.find(x => x.by === b.dataset.uid); el.querySelector('.mlabel').innerHTML = `<b>${e(p.by === H.me().id ? 'You' : p.byName || 'Someone')}</b> · ${e(p.place || 'Checked in')}${p.note ? ' · ' + e(p.note) : ''}<br><span class="muted small">${ago(p.u)} · ${mapLink(p)}</span>`; };
+};
+const prevAfter = X.after; X.after = () => { prevAfter && prevAfter(); const m = document.querySelector('[data-map]'); if (m) mapInit(m); };
+const mapPanel = () => latest().length ? `<section class="panel sect"><header><div><h2>Map</h2><p class="muted small">${isParent() ? 'Everyone\'s latest check-in.' : 'Your latest check-in.'} Tap a pin for details.</p></div></header>
+  <div class="map" data-map><div class="mview"></div><div class="mzoom"><button type="button" data-zin aria-label="Zoom in">+</button><button type="button" data-zout aria-label="Zoom out">−</button></div><div class="mcred">© OpenStreetMap contributors</div></div><p class="mlabel small" role="status" aria-live="polite">Tap a pin to see who and where.</p>
+  <p class="muted small">The map pictures come from OpenStreetMap, which sees the area you look at but not who you are.</p></section>` : '';
+
+const nativeApp = () => !!(window.HearthNative && HearthNative.locAlways);
+const consent = () => !(nativeApp() && H.role() === 'kid') ? '' : `<section class="panel sect"><header><div><h2>When parents ask</h2><p class="muted small">A parent can ask where you are (you tap to answer) or press Check now, which shares your location right away. You always get a notification when that happens.</p></div></header>
+  <p class="small">${HearthNative.locAlways() ? 'Allowed: a parent can check your location even when Hearth is closed.' : 'Not allowed yet: Check now will only send you a request to answer yourself.'}</p>
+  ${HearthNative.locAlways() ? '' : `<div class="tools"><button class="btn sm" data-act="ci-always">Allow all the time</button></div>`}</section>`;
+
 const row = (name, c, ping, kid) => {
   const asked = ping && !recent('checkins').some(k => k.re === ping.id);
   return `<div class="item" style="align-items:flex-start;gap:12px"><div class="grow"><b>${e(name)}</b>
     ${c ? `<div>${e(c.place || 'Checked in')}${c.note ? ' · ' + e(c.note) : ''}</div><div class="muted small">${ago(c.u)} · accurate to about ${Math.max(5, c.acc || 0)} m · ${mapLink(c)}</div>` : '<div class="muted small">No check-in yet</div>'}
-    ${asked ? `<div class="small" style="color:var(--coral)">Asked ${ago(ping.u)}, waiting for an answer</div>` : ''}</div>
-    ${kid ? `<button class="btn sm" data-act="checkin-ping" data-uid="${e(kid)}" data-name="${e(name)}">Ask where</button>` : ''}</div>`;
+    ${asked ? `<div class="small" style="color:var(--coral)">${ping.force ? 'Location requested' : 'Asked'} ${ago(ping.u)}, waiting${ping.force ? ' (their phone checks every 10 minutes or so)' : ' for an answer'}</div>` : ''}</div>
+    ${kid ? `<div class="tools" style="flex-direction:column;align-items:stretch;gap:6px"><button class="btn sm" data-act="checkin-ping" data-uid="${e(kid)}" data-name="${e(name)}">Ask where</button><button class="btn sm primary" data-act="checkin-ping" data-force="1" data-uid="${e(kid)}" data-name="${e(name)}">Check now</button></div>` : ''}</div>`;
 };
 H.V.checkin = () => {
   const me = H.me(), on = X.canFiles(), last = mineAll()[0], pp = H.pendingPing();
   if (isParent() && on && !people && !loading) { loading = true; H.people().then(p => { people = p; loading = false; H.render('remote'); }, () => { people = []; loading = false; }); }
   const all = recent('checkins').sort((a, b) => b.u - a.u), pings = recent('pings');
-  const family = !isParent() ? '' : `<section class="panel sect"><header><div><h2>Family</h2><p class="muted small">Each person's latest check-in. Ask a child where they are and their phone will prompt them to check in.</p></div></header><div class="list">
+  const family = !isParent() ? '' : `<section class="panel sect"><header><div><h2>Family</h2><p class="muted small">Each person's latest check-in. <b>Ask where</b> prompts a child to check in; <b>Check now</b> reads their phone's location without waiting for a tap (it works if they have allowed it, and they are told every time).</p></div></header><div class="list">
     ${(people || []).filter(p => p.uid !== me.id && p.role !== 'viewer').map(p => row(p.name, all.find(c => c.by === p.uid), pings.filter(g => g.to === p.uid).sort((a, b) => b.u - a.u)[0], p.role === 'kid' ? p.uid : '')).join('') || '<div class="empty">No other accounts yet.</div>'}</div></section>`;
   const hist = (isParent() ? all : all.filter(c => c.by === me.id)).slice(0, 12);
   return `<div class="head"><div><h1>Check in</h1><p class="sub">Let the family know where you are</p></div></div>
@@ -48,7 +89,9 @@ H.V.checkin = () => {
       <div class="tools" style="margin-top:12px"><button class="btn primary" data-act="checkin-here" ${H.ui.ciBusy ? 'disabled' : ''}>${H.ico('checkin')}${H.ui.ciBusy ? 'Getting your location…' : 'Check in here'}</button></div>
       ${last ? `<p class="muted small" style="margin-top:8px">Your last check-in: ${e(last.place || 'Checked in')}, ${ago(last.u)}</p>` : ''}`
       : '<p class="muted">Check-ins are stored on your Hearth server. Sign in under Household first.</p>'}</section>
+    ${mapPanel()}
     ${family}
+    ${consent()}
     ${hist.length ? `<section class="panel sect"><header><h2>Recent</h2></header><div class="list">${hist.map(c => `<div class="item"><div class="grow"><b>${e(c.by === me.id ? 'You' : c.byName || 'Someone')}</b> · ${e(c.place || 'Checked in')}${c.note ? ' · ' + e(c.note) : ''}<div class="muted small">${ago(c.u)} · ${mapLink(c)}</div></div></div>`).join('')}</div></section>` : ''}`;
 };
 
@@ -67,7 +110,8 @@ X.install = ui => {
       } catch (er) { alert(er.message); }
       H.ui.ciBusy = false; H.render();
     },
-    'checkin-ping': el => { H.put('pings', { to: el.dataset.uid, toName: el.dataset.name, by: H.me().id, byName: H.me().name }); ui.toast(`Asked ${el.dataset.name} to check in`); H.render(); },
+    'checkin-ping': el => { const force = !!el.dataset.force; H.put('pings', { to: el.dataset.uid, toName: el.dataset.name, force, by: H.me().id, byName: H.me().name }); ui.toast(force ? `Requested ${el.dataset.name}'s location` : `Asked ${el.dataset.name} to check in`); H.render(); },
+    'ci-always': () => { try { HearthNative.allowAlways(); } catch {} },
   });
 };
 })();

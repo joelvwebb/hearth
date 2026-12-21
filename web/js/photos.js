@@ -45,7 +45,19 @@ const addPhotos = async files => {
   }
   H.render();
 };
-// One picker that lives outside the page: the Android app redraws the page when it returns from the gallery, which would delete an input drawn inside it.
+// The Android app picks and shrinks the pictures itself and sends them here one at a time.
+let chain = Promise.resolve();
+const blobOf = b64 => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+X.photoPicked = o => { chain = chain.then(async () => {
+  try {
+    say(`Uploading ${o.i + 1} of ${o.n}…`, false);
+    const id = H.uid(), a = await X.send(blobOf(o.big), 'image/jpeg', o.name.replace(/\.[^.]+$/, '') + '.jpg', id), b = await X.send(blobOf(o.small), 'image/jpeg', 'thumb.jpg', id);
+    H.put('photos', { id, fileId: a.id, thumbId: b.id, caption: '', date: o.date || H.today(), by: H.me().id });   // the date is when the picture was taken, from the file itself
+    H.render(); if (o.i + 1 < o.n) say(`Uploading ${o.i + 2} of ${o.n}…`, false);
+  } catch (er) { X.photoFail('Could not upload: ' + er.message); }
+}); };
+X.photoFail = m => { H.render(); say(m); alert(m); };
+// Browsers use one picker that lives outside the page: the Android app redraws the page when it returns from the gallery, which would delete an input drawn inside it.
 const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true });
 picker.addEventListener('change', () => { const fs = [...picker.files]; if (fs.length && H.allowed('photo-add')) addPhotos(fs).finally(() => { picker.value = ''; }); });
 document.body.append(picker);
@@ -58,7 +70,7 @@ const prev = X.install;
 X.install = ui => {
   prev(ui);
   Object.assign(ui.A, {
-    'photo-add': () => picker.click(),
+    'photo-add': () => window.HearthNative && HearthNative.pickPhotos ? HearthNative.pickPhotos() : picker.click(),
     'photo-order': el => { P.photoOrder = el.dataset.o; H.savePrefs(); H.render(); },
     'photo-more': () => { H.ui.photoN = (H.ui.photoN || 60) + 60; H.render(); },
     'tv-photos': () => { H.ui.tvPhotos = !H.ui.tvPhotos; H.ui.tvMenu = false; H.render(); },

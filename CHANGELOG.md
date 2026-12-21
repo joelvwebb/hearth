@@ -4,6 +4,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.3.0]
+
+- Check in: a map of everyone's latest check-in (OpenStreetMap), and **Check now** for parents, which reads a child's phone location without a tap. The child allows this on their own phone (Android's "Allow all the time") and is notified every time.
+- Photos: the Android app now picks and shrinks pictures itself, so uploading works, and the date comes from the picture's own date.
+- TV: smaller text on the cards so more events fit.
+
 ## [1.2.0]
 
 - Check in: share where you are with one tap (location is read only then, never in the background). Parents see each person's latest check-in and can ask a child where they are; the child gets a notification and answers with a tap. Children see only their own check-ins. Kept 30 days.
@@ -42,7 +48,8 @@ First public release.
 - Android TV board with dark mode, dimming and a system screen saver.
 - Docker, CasaOS, Node and Caddy, and Cloudflare Tunnel install guides.
 
-[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/joelvwebb/hearth/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/joelvwebb/hearth/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/joelvwebb/hearth/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/joelvwebb/hearth/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/joelvwebb/hearth/releases/tag/v1.0.0

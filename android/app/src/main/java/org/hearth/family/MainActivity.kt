@@ -98,6 +98,33 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Photo album: the app picks and shrinks the pictures itself (a WebView file chooser kept losing the result), then hands each one to the web app. */
+        @JavascriptInterface
+        fun pickPhotos() {
+            runOnUiThread {
+                try { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 8) }
+                catch (e: Exception) { toJs("H.X.photoFail(" + org.json.JSONObject.quote("No photo picker was found on this phone.") + ")") }
+            }
+        }
+
+        /** Whether parents can request this phone's location while Hearth is closed (Android's "Allow all the time"). */
+        @JavascriptInterface
+        fun locAlways(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 29) checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            else checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        @JavascriptInterface
+        fun allowAlways() {
+            runOnUiThread {
+                val fine = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (!fine) requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 14)
+                else if (android.os.Build.VERSION.SDK_INT == 29) requestPermissions(arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), 13)
+                else if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    Toast.makeText(this@MainActivity, "Choose Permissions, Location, then Allow all the time", Toast.LENGTH_LONG).show()
+                    try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+                }
+            }
+        }
+
         /** Check in: reads the position once (asking Android for permission first) and hands it to the web app. */
         @JavascriptInterface
         fun locate() { runOnUiThread { locateNow() } }
@@ -117,6 +144,44 @@ class MainActivity : Activity() {
                 runOnUiThread { Toast.makeText(this@MainActivity, "Could not save the backup", Toast.LENGTH_LONG).show() }
             }
         }
+    }
+
+    /** Runs a call in the web app once it has loaded (the page may still be starting if Android restarted the app behind the picker). */
+    private fun toJs(call: String) = runOnUiThread { web.evaluateJavascript("(function f(){if(window.H&&H.X&&H.X.photoPicked){$call}else setTimeout(f,400)})()", null) }
+
+    private fun rotation(i: java.io.InputStream): Pair<Int, String> {
+        val x = android.media.ExifInterface(i)
+        val deg = when (x.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90; 3 -> 180; 8 -> 270; else -> 0 }
+        val d = (x.getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL) ?: x.getAttribute(android.media.ExifInterface.TAG_DATETIME) ?: "").take(10).replace(':', '-')
+        return deg to (if (Regex("\\d{4}-\\d{2}-\\d{2}").matches(d)) d else "")
+    }
+
+    /** A JPEG no longer than `max` pixels on its long side, turned upright. */
+    private fun shrink(uri: Uri, max: Int, q: Int, deg: Int): String {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+        var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= max) s *= 2
+        val bmp = contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = s }) } ?: throw Exception("unreadable")
+        val k = minOf(1f, max.toFloat() / maxOf(bmp.width, bmp.height))
+        val out = android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, android.graphics.Matrix().apply { postScale(k, k); postRotate(deg.toFloat()) }, true)
+        val buf = java.io.ByteArrayOutputStream(); out.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, buf)
+        return android.util.Base64.encodeToString(buf.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+
+    private fun photosChosen(data: Intent?) {
+        val uris = (0 until (data?.clipData?.itemCount ?: 0)).map { data!!.clipData!!.getItemAt(it).uri }.ifEmpty { listOfNotNull(data?.data) }
+        if (uris.isEmpty()) return
+        Toast.makeText(this, "Preparing ${uris.size} photo${if (uris.size == 1) "" else "s"}…", Toast.LENGTH_SHORT).show()
+        Thread {
+            uris.forEachIndexed { i, u ->
+                try {
+                    val (deg, date) = try { contentResolver.openInputStream(u)!!.use { rotation(it) } } catch (_: Exception) { 0 to "" }
+                    val name = try { contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (_: Exception) { null } ?: "photo"
+                    val o = org.json.JSONObject().put("name", name).put("date", date).put("big", shrink(u, 1600, 82, deg)).put("small", shrink(u, 400, 78, deg)).put("i", i).put("n", uris.size)
+                    toJs("H.X.photoPicked($o)")
+                } catch (e: Throwable) { toJs("H.X.photoFail(" + org.json.JSONObject.quote("Could not read one of the pictures (${e.message ?: e.javaClass.simpleName}).") + ")") }
+            }
+        }.start()
     }
 
     private fun locFail(msg: String) = web.evaluateJavascript("H.X.locateFail(" + org.json.JSONObject.quote(msg) + ")", null)
@@ -193,18 +258,20 @@ class MainActivity : Activity() {
     }
 
     private fun fg(on: Boolean) { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("foreground", android.content.Context::class.java, Boolean::class.javaPrimitiveType).invoke(null, applicationContext, on) } catch (_: Throwable) {} }
-    override fun onResume() { super.onResume(); fg(true) }
+    override fun onResume() { super.onResume(); fg(true); web.evaluateJavascript("window.H&&H.render&&H.render('remote')", null) }
     override fun onPause() { fg(false); super.onPause() }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 11) web.evaluateJavascript("window.H&&H.render&&H.render()", null)
+        if (code == 13 || code == 14) web.evaluateJavascript("window.H&&H.render&&H.render()", null)
         if (code == 12) { if (res.isNotEmpty() && res.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) locateNow() else locFail("Location is not allowed for Hearth. Allow it in Android settings, then try again.") }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         if (req == 7) { chooser?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data)); chooser = null }
+        else if (req == 8) { if (res == Activity.RESULT_OK) photosChosen(data) }
         else super.onActivityResult(req, res, data)
     }
 

@@ -57,3 +57,8 @@ test('check-in: a child is asked until they answer; parents hear about check-ins
   assert.deepEqual(ids(mom), ['ci:k1']);
   assert.match(mom.items[0].text, /School/);
 });
+
+test('a forced ping carries the force flag and who sent it, so the phone can answer by itself', () => {
+  const r = build({ ...db, pings: [{ id: 'f1', to: 'kid', by: 'me', byName: 'Mom', force: true, u: t - 1e3 }] }, 'kid', { id: 'kid' }, { now: NOW });
+  assert.equal(r.items[0].force, true); assert.equal(r.items[0].from, 'Mom');
+});
