@@ -43,6 +43,13 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun notifyConfig(json: String) { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("configure", android.content.Context::class.java, String::class.java).invoke(null, applicationContext, json) } catch (_: Throwable) {} }
         @JavascriptInterface
+        fun notifyStatus(): String = try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("status", android.content.Context::class.java).invoke(null, applicationContext) as String } catch (_: Throwable) { "{}" }
+        @JavascriptInterface
+        fun notifyTest() { try { Class.forName("org.hearth.family.widgets.Notifier").getMethod("test", android.content.Context::class.java).invoke(null, applicationContext) } catch (_: Throwable) {} }
+        /** Opens Android's battery list, where Hearth can be set to Unrestricted so checks are not postponed. */
+        @JavascriptInterface
+        fun notifyBattery() { runOnUiThread { try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {} } } }
+        @JavascriptInterface
         fun notifySupported(): Boolean = try { Class.forName("org.hearth.family.widgets.Notifier"); true } catch (_: Throwable) { false }
         /** Android 13+ asks the person before an app may show notifications. */
         @JavascriptInterface

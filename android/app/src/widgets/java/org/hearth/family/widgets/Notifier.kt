@@ -73,6 +73,21 @@ object Notifier {
         ch("tasks", "Tasks due", NotificationManager.IMPORTANCE_DEFAULT, "A morning note of what is due today")
     }
 
+    /** What the last check did, so the web app can show it. */
+    @JvmStatic
+    fun note(ctx: Context, res: String) { p(ctx).edit().putLong("last", System.currentTimeMillis()).putString("res", res).apply() }
+
+    @JvmStatic
+    fun status(ctx: Context): String = p(ctx).let { JSONObject().put("on", it.getBoolean("on", false)).put("last", it.getLong("last", 0L)).put("res", it.getString("res", "")).toString() }
+
+    /** Shows one notification now, and runs a check, so the person can see whether alerts get through. */
+    @JvmStatic
+    fun test(ctx: Context) {
+        channels(ctx)
+        post(ctx, JSONObject().put("id", "test" + System.currentTimeMillis()).put("kind", "chat").put("title", "Hearth test").put("text", "Notifications are working on this phone.").put("act", ""))
+        Thread { try { poll(ctx) } catch (e: Exception) { note(ctx, "Could not reach the server: " + (e.message ?: e.javaClass.simpleName)) } }.start()
+    }
+
     /** One check: ask the server, show anything not shown before. Runs on a background thread. */
     fun poll(ctx: Context) {
         val sp = p(ctx)
@@ -85,8 +100,8 @@ object Notifier {
         try {
             c.connectTimeout = 15000; c.readTimeout = 20000
             c.setRequestProperty("Authorization", "Bearer " + sp.getString("token", ""))
-            if (c.responseCode == 401 || c.responseCode == 404) { sp.edit().putBoolean("on", false).apply(); return }   // signed out or household gone: stop quietly
-            if (c.responseCode != 200) return
+            if (c.responseCode == 401 || c.responseCode == 404) { sp.edit().putBoolean("on", false).apply(); note(ctx, "Server refused the sign-in (${c.responseCode}). Sign in again, then turn notifications on"); return }   // signed out or household gone: stop quietly
+            if (c.responseCode != 200) { note(ctx, "Server answered ${c.responseCode}"); return }
             val body = c.inputStream.bufferedReader().readText()
             val items = JSONObject(body).optJSONArray("items") ?: JSONArray()
             showNext(ctx, sp.getBoolean("next", false), JSONObject(body).optJSONObject("next"))
@@ -105,6 +120,7 @@ object Notifier {
             }
             val keep = JSONArray(); have.toList().takeLast(300).forEach { keep.put(it) }
             sp.edit().putString("seen", keep.toString()).putBoolean("primed", true).apply()
+            note(ctx, "ok, ${items.length()} items on the server")
         } finally { c.disconnect() }
     }
 
@@ -140,7 +156,7 @@ class NotifyReceiver : BroadcastReceiver() {
         val app = ctx.applicationContext
         val pending = goAsync()
         Thread {
-            try { if (intent.action == Notifier.ACTION) Notifier.poll(app) } catch (_: Throwable) {}
+            try { if (intent.action == Notifier.ACTION) Notifier.poll(app) } catch (e: Throwable) { Notifier.note(app, "Check failed: " + (e.message ?: e.javaClass.simpleName)) }
             finally { Notifier.schedule(app); pending.finish() }
         }.start()
     }

@@ -367,6 +367,8 @@ Object.assign(A, {
   },
   'notify-kind': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n[el.dataset.k] = el.dataset.k === 'next' ? !n.next : n[el.dataset.k] === false; H.savePrefs(); H.pushNotify(); H.render(); },
   'notify-lead': el => { const n = H.prefs.notify || (H.prefs.notify = {}); n.ev = +el.dataset.v; H.savePrefs(); H.pushNotify(); H.render(); },
+  'notify-test': () => { try { HearthWidgets.notifyTest(); toast('Test sent. Check your notifications, then reopen this page for the check result.'); } catch {} },
+  'notify-battery': () => { try { HearthWidgets.notifyBattery(); } catch {} },
   'notify-allow': () => { try { HearthWidgets.notifyAsk(); } catch {} },
   'sync-now': async el => {
     if (!H.cfg.code) return toast('This device is not connected to a household yet. Sign in under Household first.');
