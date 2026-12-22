@@ -4,6 +4,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.6.0]
+
+- Server: photos and attachments can be stored in another folder, such as an external drive (`CONTENT_DIR`). Uploads are refused if the drive is not mounted. Earlier files stay where they are and still open.
+
 - New website at hearth.joelvwebb.com: overview, features, Hearth Kids, user guide, install, Android and TV, importing and FAQ. Built from `docs/` by `tools/make-site.py`. New `docs/guide.md` user guide and Kids section in the FAQ.
 
 ## [1.5.2]

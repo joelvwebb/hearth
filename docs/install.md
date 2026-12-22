@@ -21,6 +21,7 @@ Set these as environment variables.
 | `HOST` | `0.0.0.0` | Address to bind. Use `127.0.0.1` when a proxy on the same machine fronts it. |
 | `TRUST_PROXY` | `0` | Set `1` when HTTPS is added by a proxy or tunnel in front of Hearth. It then trusts `X-Forwarded-Proto` and refuses requests that did not arrive over HTTPS. |
 | `DATA` | `server/data.enc` (production) | Path of the encrypted data file. |
+| `CONTENT_DIR` | next to `DATA` | Another folder, for example on a second drive, for photos and attachments. See [Storing photos on another drive](#storing-photos-on-another-drive). |
 | `HEARTH_OPEN_SIGNUP` | `0` | `1` lets anyone create an account without the household code. Leave it off. |
 
 Generate a secret with `openssl rand -base64 48`.
@@ -91,6 +92,23 @@ Use the HTTPS address everywhere, including at home. If you open `http://<server
 If you see **502 Bad Gateway**, the service type is probably set to HTTPS. Hearth speaks plain HTTP on its port; Cloudflare adds the HTTPS.
 
 You can also run the tunnel inside the compose file. See the commented `cloudflared` block in [`docker-compose.yml`](../docker-compose.yml).
+
+## Storing photos on another drive
+
+Photos and attachments can live in a different folder from the encrypted data, such as a large external drive.
+
+1. Make the folder and put an empty marker file in it. Hearth refuses uploads if the marker is missing, so an unplugged drive never fills your system disk:
+   ```bash
+   sudo mkdir -p /media/drive/hearth-content && sudo touch /media/drive/hearth-content/.hearth-content
+   ```
+   The folder must be writable by user id 1000.
+2. **Docker Compose:** add `- /media/drive/hearth-content:/content` under `volumes:` and `CONTENT_DIR: /content` under `environment:`, then `docker compose up -d`.
+3. **CasaOS with `casaos-redeploy.sh`:** save the folder's path instead, then redeploy:
+   ```bash
+   echo /media/drive/hearth-content > /DATA/AppData/hearth/content-dir
+   ```
+
+Files uploaded earlier stay where they were and still open. New ones go to the new folder. Files remain encrypted. Back up this folder along with the data folder.
 
 ## Backup
 

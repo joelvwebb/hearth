@@ -43,8 +43,15 @@ const persist = () => {
 };
 setInterval(() => { if (dirty) persist(); }, 1500);
 
-/* ---------- attachments: one encrypted file per upload, next to the data file ---------- */
-const FILES = path.join(path.dirname(path.resolve(DATA)), 'files');
+/* ---------- attachments: one encrypted file per upload, next to the data file or in CONTENT_DIR ---------- */
+const OLD_FILES = path.join(path.dirname(path.resolve(DATA)), 'files');
+const CONTENT = process.env.CONTENT_DIR ? path.resolve(process.env.CONTENT_DIR) : '';
+const FILES = CONTENT ? path.join(CONTENT, 'files') : OLD_FILES;
+// The marker file proves the drive is really mounted: without it uploads would silently fill the disk underneath.
+const contentReady = () => !CONTENT || fs.existsSync(path.join(CONTENT, '.hearth-content'));
+if (!contentReady()) console.warn(`WARNING: ${CONTENT} has no .hearth-content file (drive not mounted?). Uploads are refused until it does.`);
+// Files uploaded before CONTENT_DIR was set stay where they are and are still served.
+const filePath = (code, id) => { const p = path.join(FILES, code, id); return fs.existsSync(p) ? p : path.join(OLD_FILES, code, id); };
 const INLINE = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf']);
 const MAX_FILE = 6e6, MAX_HOUSE = 1.5e9;
 const fileDir = code => path.join(FILES, code);
@@ -56,11 +63,12 @@ const putFile = (code, id, meta, buf) => {
   fs.writeFileSync(path.join(fileDir(code), id), out, { mode: 0o600 });
 };
 const getFile = (code, id) => {
-  let raw; try { raw = fs.readFileSync(path.join(fileDir(code), id)); } catch { return null; }
+  let raw; try { raw = fs.readFileSync(filePath(code, id)); } catch { return null; }
   if (key) { const d = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12)); d.setAuthTag(raw.subarray(12, 28)); raw = Buffer.concat([d.update(raw.subarray(28)), d.final()]); }
   const nl = raw.indexOf(10); return { meta: JSON.parse(raw.subarray(0, nl).toString()), buf: raw.subarray(nl + 1) };
 };
-const houseBytes = code => { try { return fs.readdirSync(fileDir(code)).reduce((n, f) => n + fs.statSync(path.join(fileDir(code), f)).size, 0); } catch { return 0; } };
+const dirBytes = d => { try { return fs.readdirSync(d).reduce((n, f) => n + fs.statSync(path.join(d, f)).size, 0); } catch { return 0; } };
+const houseBytes = code => dirBytes(fileDir(code)) + (CONTENT ? dirBytes(path.join(OLD_FILES, code)) : 0);
 setInterval(() => { const n = Date.now(); for (const [k, s] of Object.entries(store.sessions)) if (s.exp < n) { delete store.sessions[k]; dirty = true; } }, 3600e3);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { if (dirty) persist(); process.exit(); });
 
@@ -255,6 +263,7 @@ http.createServer(async (req, res) => {
             if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.');
             const buf = Buffer.from(String(body.data || ''), 'base64'), name = clean(body.name).slice(0, 120) || 'file';
             if (!buf.length || buf.length > MAX_FILE) return err(res, 413, 'Files can be up to 6 MB.');
+            if (!contentReady()) return err(res, 503, 'The storage drive is not connected. Try again once it is.');
             if (houseBytes(m[1]) + buf.length > MAX_HOUSE) return err(res, 413, 'This household has used up its file space. Delete some attachments first.');
             const id = crypto.randomBytes(8).toString('hex'), type = INLINE.has(body.type) ? body.type : 'application/octet-stream';
             putFile(m[1], id, { name, type, by: user.id }, buf); return send(res, 200, { id, name, type, size: buf.length });
@@ -263,7 +272,7 @@ http.createServer(async (req, res) => {
           if (req.method === 'POST' && body.delete) {
             if (role === 'viewer') return err(res, 403, 'This account can view the household but not change it.');
             const f = getFile(m[1], m[3]); if (f && role === 'kid' && f.meta.by !== user.id) return err(res, 403, 'You can only remove files you added.');
-            try { fs.unlinkSync(path.join(fileDir(m[1]), m[3])); } catch {} return send(res, 200, { ok: true });
+            try { fs.unlinkSync(filePath(m[1], m[3])); } catch {} return send(res, 200, { ok: true });
           }
           if (req.method === 'GET') {
             const f = getFile(m[1], m[3]); if (!f) return err(res, 404, 'That file is no longer on the server.');
