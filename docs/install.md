@@ -105,7 +105,7 @@ Photos and attachments can live in a different folder from the encrypted data, s
 2. **Docker Compose:** add `- /media/drive/hearth-content:/content` under `volumes:` and `CONTENT_DIR: /content` under `environment:`, then `docker compose up -d`.
 3. **CasaOS with `casaos-redeploy.sh`:** save the folder's path instead, then redeploy:
    ```bash
-   echo /media/drive/hearth-content > /DATA/AppData/hearth/content-dir
+   echo /media/drive/hearth-content > /DATA/AppData/hearth-src/content-dir
    ```
 
 Files uploaded earlier stay where they were and still open. New ones go to the new folder. Files remain encrypted. Back up this folder along with the data folder.

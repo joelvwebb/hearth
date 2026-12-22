@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")"
 docker build -q -t hearth:latest .
 # Optional: photos and attachments on another drive. Put the folder's path in this file (see docs/install.md).
-CONTENT=$(cat /DATA/AppData/hearth/content-dir 2>/dev/null || true)
+CONTENT=$(cat ./content-dir 2>/dev/null || true)
 docker rm -f hearth >/dev/null 2>&1 || true
 run() { docker run -d --name hearth --restart unless-stopped -p 8787:8787 "$@" \
   -e HEARTH_SECRET=auto -e TRUST_PROXY=1 -e HEARTH_OPEN_SIGNUP=0 \

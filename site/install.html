@@ -48,7 +48,7 @@ curl -s http://localhost:8787/api/status   # needs TRUST_PROXY=0 or an https for
 <pre><code>sudo mkdir -p /media/drive/hearth-content &amp;&amp; sudo touch /media/drive/hearth-content/.hearth-content</code></pre>
 <p>The folder must be writable by user id 1000.</p>
 <ol start=2><li><strong>Docker Compose:</strong> add <code>- /media/drive/hearth-content:/content</code> under <code>volumes:</code> and <code>CONTENT_DIR: /content</code> under <code>environment:</code>, then <code>docker compose up -d</code>.</li><li><strong>CasaOS with <code>casaos-redeploy.sh</code>:</strong> save the folder's path instead, then redeploy:</li></ol>
-<pre><code>echo /media/drive/hearth-content &gt; /DATA/AppData/hearth/content-dir</code></pre>
+<pre><code>echo /media/drive/hearth-content &gt; /DATA/AppData/hearth-src/content-dir</code></pre>
 <p>Files uploaded earlier stay where they were and still open. New ones go to the new folder. Files remain encrypted. Back up this folder along with the data folder.</p>
 <h2 id="backup">Backup</h2>
 <p>Back up two things and keep them apart:</p>
